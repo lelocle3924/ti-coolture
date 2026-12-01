@@ -583,8 +583,11 @@ export function ShopView({
                         aria-label={`${channel.label} của ${store.name}`}
                         className="shop-social-link"
                         onClick={(e) => {
+                          if (isPreview) {
+                            e.preventDefault();
+                            return;
+                          }
                           trackOutboundClick(store.id, channel.key as any, channel.href);
-                          if (isPreview) e.preventDefault();
                         }}
                       >
                         <PlatformGlyph platform={channel.key} className="h-[18px] w-[18px]" />
@@ -597,7 +600,15 @@ export function ShopView({
                   href={`mailto:${store.email || "creativespace.ticoolture@gmail.com"}`}
                   className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wave"
                   onClick={(e) => {
-                    if (isPreview) e.preventDefault();
+                    if (isPreview) {
+                      e.preventDefault();
+                      return;
+                    }
+                    trackOutboundClick(
+                      store.id,
+                      "email",
+                      `mailto:${store.email || "creativespace.ticoolture@gmail.com"}`
+                    );
                   }}
                 >
                   <span>Liên hệ shop</span>

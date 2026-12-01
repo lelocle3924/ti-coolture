@@ -3369,7 +3369,7 @@ export default function Portal() {
   // 1. Loading View
   if (sessionLoading) {
     return (
-      <div className="portal-root min-h-screen bg-[#12081f] text-[#faf8ff] flex items-center justify-center font-sans" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
+      <div data-clarity-mask="true" className="portal-root min-h-screen bg-[#12081f] text-[#faf8ff] flex items-center justify-center font-sans" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
         <div className="flex flex-col items-center gap-3">
           <RefreshCw className="w-6 h-6 animate-spin text-[#39d6cf]" />
           <p className="text-xs uppercase tracking-widest text-[#a39ab8]">Đang tải Cổng Đối tác...</p>
@@ -3381,7 +3381,7 @@ export default function Portal() {
   // 2. Not Logged In View
   if (!currentUser) {
     return (
-      <div className="portal-root min-h-screen bg-[#12081f] text-[#faf8ff] flex flex-col items-center justify-center p-6 font-sans" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
+      <div data-clarity-mask="true" className="portal-root min-h-screen bg-[#12081f] text-[#faf8ff] flex flex-col items-center justify-center p-6 font-sans" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
         <div className="w-full max-w-md bg-[#181224] border border-[#2e2344] rounded-2xl p-8 shadow-2xl">
           <div className="flex items-center gap-2 mb-6">
             <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#39d6cf]"></span>
@@ -3467,7 +3467,7 @@ export default function Portal() {
   // 3. 403 Forbidden View (Only if neither a shop partner NOR an admin)
   if (!shop && !isAdmin) {
     return (
-      <div className="portal-root min-h-screen bg-[#12081f] text-[#faf8ff] flex items-center justify-center p-6 font-sans" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
+      <div data-clarity-mask="true" className="portal-root min-h-screen bg-[#12081f] text-[#faf8ff] flex items-center justify-center p-6 font-sans" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
         <div className="w-full max-w-md bg-[#181224] border border-red-900/40 rounded-2xl p-8 text-center shadow-2xl">
           <div className="w-12 h-12 rounded-full bg-red-950/60 border border-red-800/50 flex items-center justify-center mx-auto mb-4 text-red-400">
             <ShieldAlert className="w-6 h-6" />
@@ -3497,7 +3497,7 @@ export default function Portal() {
 
   // 4. Main Portal (Partner Dashboard or Admin Hub)
   return (
-    <div className="portal-root min-h-screen bg-[#12081f] text-[#faf8ff] font-sans pb-24" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
+    <div data-clarity-mask="true" className="portal-root min-h-screen bg-[#12081f] text-[#faf8ff] font-sans pb-24" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
       {/* Top Bar */}
       <header className="sticky top-0 z-40 bg-[#181224]/90 backdrop-blur-md border-b border-[#2e2344]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -6824,7 +6824,7 @@ export default function Portal() {
 
           {/* PRODUCT DETAIL PREVIEW (EXACTLY REPLICATING MAIN WEBSITE ProductDetail.tsx) */}
           {previewModal === "product" && (
-            <div data-surface="light" className="portal-root min-h-screen bg-paper text-ink relative overflow-hidden py-8 font-sans" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
+            <div data-surface="light" data-clarity-mask="true" className="portal-root min-h-screen bg-paper text-ink relative overflow-hidden py-8 font-sans" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
               {/* Brand Shapes background decoration — authentic motif from web */}
               <ArcTopRight
                 className="pointer-events-none absolute -right-24 -top-24 z-0 opacity-15"

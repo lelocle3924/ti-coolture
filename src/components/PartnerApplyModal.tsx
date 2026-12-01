@@ -174,6 +174,7 @@ export default function PartnerApplyModal({ isOpen, onClose }: PartnerApplyModal
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="doitac@gmail.com"
+                    data-clarity-mask="true"
                     className="w-full bg-[#12081f] border border-[#2e2344] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#7520f7] transition"
                     required
                   />
@@ -190,6 +191,7 @@ export default function PartnerApplyModal({ isOpen, onClose }: PartnerApplyModal
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Nguyễn Văn A"
+                    data-clarity-mask="true"
                     className="w-full bg-[#12081f] border border-[#2e2344] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#7520f7] transition"
                   />
                 </div>
@@ -203,6 +205,7 @@ export default function PartnerApplyModal({ isOpen, onClose }: PartnerApplyModal
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="0901234567"
+                    data-clarity-mask="true"
                     className="w-full bg-[#12081f] border border-[#2e2344] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#7520f7] transition"
                   />
                 </div>

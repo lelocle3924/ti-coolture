@@ -44,7 +44,7 @@ export default function AnalyticsDashboard({ token }: AnalyticsDashboardProps) {
   } | null>(null);
   const [timeViewType, setTimeViewType] = useState<"day" | "week">("day");
 
-  const fetchData = async () => {
+  const fetchData = async (forcePurge = false) => {
     setLoading(true);
     setError(null);
     try {
@@ -63,12 +63,16 @@ export default function AnalyticsDashboard({ token }: AnalyticsDashboardProps) {
         throw new Error("Không tìm thấy phiên đăng nhập quản trị viên. Vui lòng đăng nhập lại.");
       }
 
-      let url = `/api/analytics?action=overview&period=${period}`;
+      let url = `/api/pulse?op=report&period=${period}`;
       if (period === "custom" && customStart && customEnd) {
         url += `&start_date=${customStart}&end_date=${customEnd}`;
       }
+      if (forcePurge) {
+        url += "&purge=true";
+      }
 
       const res = await fetch(url, {
+        cache: "no-store",
         headers: {
           Authorization: `Bearer ${authToken}`,
         },
@@ -122,7 +126,7 @@ export default function AnalyticsDashboard({ token }: AnalyticsDashboardProps) {
         <p className="font-semibold mb-2">Không thể tải dữ liệu thống kê</p>
         <p className="text-sm text-red-600 mb-4">{error}</p>
         <button
-          onClick={fetchData}
+          onClick={() => fetchData(true)}
           className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition"
         >
           Thử lại
@@ -190,7 +194,7 @@ export default function AnalyticsDashboard({ token }: AnalyticsDashboardProps) {
           </div>
 
           <button
-            onClick={fetchData}
+            onClick={() => fetchData(true)}
             title="Làm mới dữ liệu"
             className="p-2 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded-xl transition border border-stone-200/80"
           >

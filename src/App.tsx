@@ -40,11 +40,13 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { recordButtonClick } from "./lib/dbService";
 import { useTitleEntrance } from "./lib/useTitleEntrance";
 import { trackPageView } from "./lib/analytics";
+import { initClarityIfAllowed } from "./lib/clarity";
 
 function AnalyticsPageTracker() {
   const location = useLocation();
 
   useEffect(() => {
+    initClarityIfAllowed(location.pathname);
     trackPageView(location.pathname + location.search);
   }, [location.pathname, location.search]);
 

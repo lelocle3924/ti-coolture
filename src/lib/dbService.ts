@@ -250,17 +250,27 @@ function toRoute(routeId: string): TouristRoute {
 /* ── local user profiles (no auth backend yet) ────────────────────────── */
 
 const USERS_KEY = "tcoolture_mock_profiles";
+let memoryUsersFallback: Record<string, UserProfile> = {};
 
 function readUsers(): Record<string, UserProfile> {
   try {
-    return JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+    const raw = localStorage.getItem(USERS_KEY);
+    if (!raw) return { ...memoryUsersFallback };
+    const parsed = JSON.parse(raw);
+    memoryUsersFallback = parsed;
+    return parsed;
   } catch {
-    return {};
+    return { ...memoryUsersFallback };
   }
 }
 
 function writeUsers(users: Record<string, UserProfile>) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  memoryUsersFallback = users;
+  try {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  } catch {
+    // Graceful memory fallback when Safari Private Mode / WebView denies localStorage
+  }
 }
 
 /* ── reads ─────────────────────────────────────────────────────────────── */
@@ -977,7 +987,7 @@ export async function getOrCreateUserProfile(
     };
     writeUsers(users);
   }
-  return delay(clone(users[userId]));
+  return clone(users[userId]);
 }
 
 export async function checkSingleRoleConflict(
@@ -1055,14 +1065,20 @@ export async function resetUserPassword(email: string, newPassword: string): Pro
 
 export async function toggleWishlist(userId: string, productId: string): Promise<string[]> {
   const users = readUsers();
-  const user = users[userId];
-  if (!user) return [];
+  const user: UserProfile = users[userId] ?? {
+    id: userId,
+    email: userId === "guest_user" ? "guest@local" : "",
+    role: "User",
+    wishlist: [],
+    followedShops: [],
+    createdAt: new Date().toISOString(),
+  };
   const next = user.wishlist.includes(productId)
     ? user.wishlist.filter((id) => id !== productId)
     : [...user.wishlist, productId];
   users[userId] = { ...user, wishlist: next };
   writeUsers(users);
-  return delay(next);
+  return next;
 }
 
 export async function saveWishlistNote(userId: string, productId: string, note: string): Promise<void> {
@@ -1075,14 +1091,20 @@ export async function saveWishlistNote(userId: string, productId: string, note: 
 
 export async function toggleFollowShop(userId: string, storeId: string): Promise<string[]> {
   const users = readUsers();
-  const user = users[userId];
-  if (!user) return [];
+  const user: UserProfile = users[userId] ?? {
+    id: userId,
+    email: userId === "guest_user" ? "guest@local" : "",
+    role: "User",
+    wishlist: [],
+    followedShops: [],
+    createdAt: new Date().toISOString(),
+  };
   const next = user.followedShops.includes(storeId)
     ? user.followedShops.filter((id) => id !== storeId)
     : [...user.followedShops, storeId];
   users[userId] = { ...user, followedShops: next };
   writeUsers(users);
-  return delay(next);
+  return next;
 }
 
 export async function upsertStoreProfile(storeId: string, storeData: Partial<StoreProfile>): Promise<void> {

@@ -308,6 +308,7 @@ function Blank({
       placeholder={placeholder}
       aria-label={LABELS[name]}
       aria-invalid={!!errors[name]}
+      data-clarity-mask={name === "email" || name === "phone" || name === "contactName" ? "true" : undefined}
       style={{ width }}
       className={`ti-blank ${errors[name] ? "border-brand bg-brand/10" : ""}`}
     />

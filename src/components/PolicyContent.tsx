@@ -149,25 +149,29 @@ export function PrivacyContent() {
         </section>
 
         <section className="space-y-3">
-          <h3 className="font-bold text-lg md:text-xl text-ink">4. Bộ nhớ trình duyệt &amp; Cookie</h3>
+          <h3 className="font-bold text-lg md:text-xl text-ink">4. Bộ nhớ trình duyệt, Cookie &amp; Phân tích trải nghiệm</h3>
           <p>
-            Ti Coolture <strong>không sử dụng cookie theo dõi</strong> của bên thứ ba nhằm mục đích quảng cáo bám đuổi.
+            Ti Coolture <strong>không sử dụng cookie theo dõi</strong> nhằm mục đích quảng cáo bám đuổi hay bán dữ liệu hành vi.
           </p>
           <p>
-            Chúng tôi sử dụng bộ nhớ cục bộ trên trình duyệt (<code>localStorage</code>, <code>sessionStorage</code>) để phục vụ các tiện ích thiết yếu: lưu danh sách sản phẩm yêu thích của bạn, ghi nhớ trạng thái phiên đăng nhập của shop đối tác, và tối ưu tốc độ tải trang. Bạn hoàn toàn có thể xóa các dữ liệu này bất cứ lúc nào trong phần cài đặt trình duyệt.
+            Chúng tôi sử dụng bộ nhớ cục bộ trên trình duyệt (<code>localStorage</code>, <code>sessionStorage</code>) để phục vụ các tiện ích thiết yếu: lưu danh sách sản phẩm/shop yêu thích của bạn, giữ hàng đợi đồng bộ lượt tương tác khi mạng chập chờn, ghi nhớ phiên đăng nhập của shop đối tác và tối ưu tốc độ tải trang.
+          </p>
+          <p>
+            Trên các trang trưng bày công khai, chúng tôi có thể sử dụng <strong>Microsoft Clarity</strong> để thu thập tín hiệu tương tác ẩn danh (bản đồ nhiệt vùng bấm, độ sâu cuộn trang, phát lại thao tác UI nhằm phát hiện lỗi hiển thị trên điện thoại). Mọi ô nhập thông tin cá nhân nhạy cảm và khu vực quản trị Portal/Admin đều được che (masked) và loại trừ hoàn toàn; dữ liệu Google OAuth không bao giờ được chia sẻ với Microsoft Clarity.
           </p>
         </section>
 
         <section className="space-y-3">
           <h3 className="font-bold text-lg md:text-xl text-ink">5. Chia sẻ dữ liệu với bên thứ ba</h3>
           <p>
-            Ti Coolture <strong>không bán, không cho thuê và không thương mại hóa dữ liệu cá nhân</strong> của bạn. Dữ liệu kỹ thuật chỉ được chuyển tiếp qua các nhà cung cấp hạ tầng đám mây uy tín phục vụ việc vận hành website:
+            Ti Coolture <strong>không bán, không cho thuê và không thương mại hóa dữ liệu cá nhân</strong> của bạn. Dữ liệu kỹ thuật chỉ được chuyển tiếp qua các nhà cung cấp hạ tầng uy tín phục vụ việc vận hành và cải thiện trải nghiệm website:
           </p>
           <ul className="list-disc pl-5 space-y-1 text-xs md:text-sm">
             <li><strong>Vercel Inc.:</strong> Lưu trữ và chạy mã nguồn ứng dụng web.</li>
             <li><strong>Supabase Inc.:</strong> Cơ sở dữ liệu và hạ tầng xác thực danh tính người dùng (OAuth).</li>
             <li><strong>Cloudflare R2:</strong> Mạng lưu trữ và truyền tải hình ảnh sản phẩm.</li>
             <li><strong>Upstash:</strong> Bộ nhớ đệm tốc độ cao (Redis Cache) để tối ưu hiệu năng hiển thị.</li>
+            <li><strong>Microsoft Clarity:</strong> Phân tích trải nghiệm người dùng ẩn danh trên trang công khai (heatmaps, session replay có che dữ liệu nhập liệu) để cải thiện giao diện di động và máy tính.</li>
             <li><strong>Google LLC:</strong> Cung cấp dịch vụ đăng nhập xác thực Google Sign-In.</li>
           </ul>
         </section>
@@ -343,22 +347,26 @@ export function PrivacyContent() {
         </section>
 
         <section className="space-y-3">
-          <h3 className="font-bold text-lg md:text-xl text-ink">4. Cookies and Local Storage</h3>
+          <h3 className="font-bold text-lg md:text-xl text-ink">4. Cookies, Local Storage &amp; UX Telemetry</h3>
           <p>
-            Ti Coolture does not use tracking cookies for behavioral advertising or cross-site profiling. We use local browser storage (<code>localStorage</code>, <code>sessionStorage</code>) solely for essential application operations (saving bookmarked products, retaining active merchant portal login state, and caching view configurations). You may clear this data at any time through your browser settings.
+            Ti Coolture does not use tracking cookies for behavioral advertising or cross-site profiling. We use local browser storage (<code>localStorage</code>, <code>sessionStorage</code>) for essential application operations (saving bookmarked products and shops, buffering engagement counters reliably during intermittent mobile connectivity, retaining active merchant portal login state, and caching view configurations).
+          </p>
+          <p>
+            On public storefront pages, we may partner with <strong>Microsoft Clarity</strong> to capture anonymized UX telemetry (click heatmaps, scroll depth, and UI session replays) strictly to identify usability friction on mobile and desktop devices. Sensitive form inputs and authenticated merchant/admin portals are strictly excluded and masked, and no Google OAuth user data is ever shared with Microsoft Clarity.
           </p>
         </section>
 
         <section className="space-y-3">
           <h3 className="font-bold text-lg md:text-xl text-ink">5. Third-Party Data Disclosures</h3>
           <p>
-            We do not share your private personal information with third parties, except with verified infrastructure vendors necessary to deliver the application:
+            We do not share your private personal information with third parties, except with verified infrastructure and usability partners necessary to deliver and improve the application:
           </p>
           <ul className="list-disc pl-5 space-y-1 text-xs md:text-sm">
             <li><strong>Vercel:</strong> Application hosting, edge delivery, and serverless compute.</li>
             <li><strong>Supabase:</strong> Managed database and authentication services.</li>
             <li><strong>Cloudflare R2:</strong> Storage for merchant product images.</li>
             <li><strong>Upstash Redis:</strong> In-memory caching for query performance.</li>
+            <li><strong>Microsoft Clarity:</strong> Anonymized public UX analytics (heatmaps and masked session replays) for storefront usability improvement.</li>
             <li><strong>Google LLC:</strong> Identity provider for Google Sign-In.</li>
           </ul>
         </section>

@@ -22,6 +22,7 @@ import {
   fetchApprovalLogs
 } from "../lib/dbService";
 import { Product, StoreProfile } from "../types";
+import { trackWishlistToggle, trackShopSaveToggle } from "../lib/analytics";
 import { 
   Heart, 
   MapPin, 
@@ -358,6 +359,9 @@ export default function UserProfile() {
   const handleRemoveWishlist = async (productId: string) => {
     if (!user) return;
     const newWishlist = await toggleWishlist(user.uid, productId);
+    if (!newWishlist.includes(productId)) {
+      trackWishlistToggle(productId, -1);
+    }
     await refreshProfile();
     
     // Trigger webhook log
@@ -370,7 +374,10 @@ export default function UserProfile() {
 
   const handleUnfollowStore = async (storeId: string) => {
     if (!user) return;
-    await toggleFollowShop(user.uid, storeId);
+    const nextFollowed = await toggleFollowShop(user.uid, storeId);
+    if (!nextFollowed.includes(storeId)) {
+      trackShopSaveToggle(storeId, -1);
+    }
     await refreshProfile();
 
     // Trigger webhook log

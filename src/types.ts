@@ -128,10 +128,12 @@ export interface WebhookLog {
 // ============ ANALYTICS & DASHBOARD TYPES ============
 
 export type TrackingEventType =
+  | "session_start"
   | "page_view"
   | "product_view"
   | "shop_view"
   | "wishlist_toggle"
+  | "shop_save_toggle"
   | "outbound_click"
   | "search_query";
 
@@ -142,9 +144,14 @@ export type OutboundPlatform =
   | "tiktok"
   | "facebook"
   | "threads"
-  | "website";
+  | "website"
+  | "email";
 
 export interface TrackingPayload {
+  eventId?: string;
+  sessionId?: string;
+  occurredAt?: string;
+  metricDateVn?: string;
   type: TrackingEventType;
   productId?: string;
   shopId?: string;

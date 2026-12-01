@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getOrCreateUserProfile, toggleFollowShop } from "./dbService";
 import { useAuth } from "./useAuth";
+import { trackShopSaveToggle } from "./analytics";
 
 export const GUEST_ID = "guest_user";
 export const GUEST_EMAIL = "guest@local";
@@ -59,9 +60,11 @@ export function useSavedStores(): SavedStores {
   const toggle = useCallback(
     async (storeId: string) => {
       const next = await toggleFollowShop(rowId, storeId);
+      const nowSaved = next.includes(storeId);
+      trackShopSaveToggle(storeId, nowSaved ? 1 : -1);
       publish(next);
       if (user) await refreshProfile();
-      return next.includes(storeId);
+      return nowSaved;
     },
     [rowId, user, refreshProfile]
   );

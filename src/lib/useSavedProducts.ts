@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getOrCreateUserProfile, toggleWishlist } from "./dbService";
 import { useAuth } from "./useAuth";
+import { trackWishlistToggle } from "./analytics";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    What this visitor has saved — one source, three readers.
@@ -84,10 +85,12 @@ export function useSavedProducts(): SavedProducts {
   const toggle = useCallback(
     async (productId: string) => {
       const next = await toggleWishlist(rowId, productId);
+      const nowSaved = next.includes(productId);
+      trackWishlistToggle(productId, nowSaved ? 1 : -1);
       publish(next);
       // keeps `profile` in step for the pages that still read it directly
       if (user) await refreshProfile();
-      return next.includes(productId);
+      return nowSaved;
     },
     [rowId, user, refreshProfile]
   );

@@ -1,0 +1,183 @@
+openapi: 3.1.0
+info:
+  title: Tí Coolture Pulse Analytics & Dashboard API
+  version: 2.0.0
+  description: |
+    Consolidated first-party telemetry ingestion and admin reporting endpoint (`api/pulse.ts`).
+    Designed to bypass mobile tracker/ad blockers while staying within Vercel Hobby's 12 serverless function limit.
+    Backwards-compatible Vercel rewrite maps `/api/analytics` -> `/api/pulse`.
+
+paths:
+  /api/pulse:
+    post:
+      summary: Sync batched first-party tracking events
+      description: |
+        Public, anonymous, idempotent event ingestion endpoint.
+        Accepts both `application/json` (via `fetch(..., { keepalive: true })`) and `text/plain`
+        (via `navigator.sendBeacon` string payloads on iOS Safari / WebViews).
+      parameters:
+        - name: op
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [sync]
+            default: sync
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/TrackingPayload"
+                - type: array
+                  maxItems: 50
+                  items:
+                    $ref: "#/components/schemas/TrackingPayload"
+          text/plain:
+            schema:
+              type: string
+              description: JSON-serialized TrackingPayload or array batch (used by navigator.sendBeacon)
+      responses:
+        "200":
+          description: Ingestion acknowledgement with per-event deduplication results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncResponse"
+
+    get:
+      summary: Retrieve Admin Performance Dashboard Overview
+      description: |
+        Protected reporting endpoint requiring valid Admin/Staff JWT Bearer token.
+        Aggregates UTC+7 daily metrics, active published leaderboards, search keywords, and conversion funnel.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: op
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [report]
+            default: report
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [today, 7d, 30d, month, custom]
+            default: 30d
+        - name: start_date
+          in: query
+          description: YYYY-MM-DD in Asia/Ho_Chi_Minh (required when period=custom)
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          description: YYYY-MM-DD in Asia/Ho_Chi_Minh (required when period=custom)
+          schema:
+            type: string
+            format: date
+        - name: purge
+          in: query
+          description: Pass `"true"` from Admin Refresh control to bypass Upstash Redis & CDN cache
+          schema:
+            type: string
+            enum: ["true", "false"]
+      responses:
+        "200":
+          description: Aggregated dashboard metrics
+          headers:
+            X-Cache:
+              schema:
+                type: string
+                enum: [HIT, MISS, BYPASS]
+          content:
+            application/json:
+              schema:
+                type: object
+        "401":
+          description: Missing, invalid, or non-staff session token
+        "500":
+          description: Unexpected server error
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    TrackingPayload:
+      type: object
+      required: [eventId, type]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+        metricDateVn:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+        type:
+          type: string
+          enum:
+            - session_start
+            - page_view
+            - product_view
+            - shop_view
+            - wishlist_toggle
+            - shop_save_toggle
+            - outbound_click
+            - search_query
+        productId:
+          type: string
+          format: uuid
+        shopId:
+          type: string
+          format: uuid
+        targetUrl:
+          type: string
+        platform:
+          type: string
+          enum: [shopee, instagram, zalo, tiktok, facebook, threads, website, email]
+        isNewVisitor:
+          type: boolean
+        deviceType:
+          type: string
+          enum: [mobile, desktop, tablet]
+        referrerSource:
+          type: string
+          enum: [organic, social, direct, referral, other]
+        searchQuery:
+          type: string
+        favoriteDelta:
+          type: integer
+          enum: [1, -1]
+
+    SyncResponse:
+      type: object
+      required: [ok, acceptedIds, deduplicatedIds]
+      properties:
+        ok:
+          type: boolean
+        skippedBot:
+          type: boolean
+        acceptedIds:
+          type: array
+          items:
+            type: string
+        deduplicatedIds:
+          type: array
+          items:
+            type: string
+        failedIds:
+          type: array
+          items:
+            type: string
