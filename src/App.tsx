@@ -34,6 +34,7 @@ import HomeMapStudies from "./lab/HomeMapStudies";
 import TitleMotionStudies from "./lab/TitleMotionStudies";
 import StoreSpeedStudies from "./lab/StoreSpeedStudies";
 import ShopHeroStudies from "./lab/ShopHeroStudies";
+import SeasonalSnowfall from "./components/SeasonalSnowfall";
 import Footer from "./components/Footer";
 import RevealFooterLayout from "./components/RevealFooter";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
@@ -227,6 +228,11 @@ function SiteShell() {
      either — you get there by typing /lab. */
   const isLab = pathname === "/lab" || pathname.startsWith("/lab/");
   const isPortal = pathname === "/portal" || pathname.startsWith("/portal");
+  const isWorkspace =
+    isPortal ||
+    pathname === "/shop-dashboard" ||
+    pathname === "/auth-gateway" ||
+    pathname === "/user-profile";
 
   /* Team 08/09: "mọi trang /products/[slug], /products, /stores, /discover đều
      phải có reveal footer giống với homepage."
@@ -261,6 +267,7 @@ function SiteShell() {
         </PageBody>
       </div>
       {!isHome && !isLab && !isPortal && !hasRevealFooter && <Footer />}
+      {!isLab && !isWorkspace && <SeasonalSnowfall />}
     </div>
   );
 }
