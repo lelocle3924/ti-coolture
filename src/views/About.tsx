@@ -119,7 +119,9 @@ export default function About() {
   const [roadLength, setRoadLength] = useState(1);
   const [cameraProgress, setCameraProgress] = useState(0);
   const [roadAngle, setRoadAngle] = useState(90);
+  const [footerRevealProgress, setFooterRevealProgress] = useState(0);
   const cameraTarget = useRef(0);
+  const pageRef = useRef<HTMLDivElement>(null);
   const travelDirection = useRef<1 | -1>(1);
   const previousProgress = useRef(0);
   const snowSeason = isSnowSeason();
@@ -136,6 +138,31 @@ export default function About() {
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
+  }, []);
+
+  useEffect(() => {
+    let frame = 0;
+    const updateFooterReveal = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const pageBottom = pageRef.current?.getBoundingClientRect().bottom;
+        if (pageBottom === undefined) return;
+        const viewportHeight = window.innerHeight || 1;
+        setFooterRevealProgress(
+          Math.min(1, Math.max(0, -pageBottom / viewportHeight))
+        );
+      });
+    };
+
+    updateFooterReveal();
+    window.addEventListener("scroll", updateFooterReveal, { passive: true });
+    window.addEventListener("resize", updateFooterReveal);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", updateFooterReveal);
+      window.removeEventListener("resize", updateFooterReveal);
+    };
   }, []);
 
   const stops = useMemo<Stop[]>(
@@ -286,14 +313,27 @@ export default function About() {
 
   const activeChapter =
     [...CHAPTERS].reverse().find((c) => progress >= c.at - 0.02) ?? CHAPTERS[0];
+  const journeyOpacity = reduced
+    ? footerRevealProgress > 0
+      ? 0
+      : 1
+    : 1 - footerRevealProgress;
 
   return (
-    <div className="bg-brand text-paper" style={{ fontFamily: "var(--font-sans)" }}>
+    <div
+      ref={pageRef}
+      className="bg-brand text-paper"
+      style={{ fontFamily: "var(--font-sans)" }}
+    >
       {/* the scroller only exists to give the journey a length */}
       <div ref={scrollerRef} style={{ height: `${Math.max(420, stops.length * 58)}vh` }} />
 
       {/* ── the viewfinder ─────────────────────────────────────────────── */}
-      <div data-camera-window className="pointer-events-none fixed inset-0 z-10 overflow-hidden">
+      <div
+        data-camera-window
+        className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
+        style={{ opacity: journeyOpacity }}
+      >
         <div
           className="absolute left-0 top-0"
           style={{
@@ -441,26 +481,32 @@ export default function About() {
             style={{ left: anchorX, top: anchorY, transform: "translate(-50%, -50%)" }}
           />
         )}
-      </div>
+          </div>
 
-      {/* Chapter and distance. The wordmark is not repeated here — the shared
-          nav pill carries it on every page now. */}
-      <div className="pointer-events-none fixed right-5 top-28 z-20 text-right md:right-8 md:top-28">
-        <p className="text-[11px] tracking-[0.28em] text-wave">{activeChapter.label}</p>
-        <p className="mt-1 text-[11px] tabular-nums tracking-[0.2em] text-white/55">
-          {String(Math.round(progress * 100)).padStart(3, "0")} / 100
-        </p>
-      </div>
+          {/* Chapter and distance. The wordmark is not repeated here — the shared
+              nav pill carries it on every page now. */}
+          <div
+            className="pointer-events-none fixed right-5 top-28 z-20 text-right md:right-8 md:top-28"
+            style={{ opacity: journeyOpacity }}
+          >
+            <p className="text-[11px] tracking-[0.28em] text-wave">{activeChapter.label}</p>
+            <p className="mt-1 text-[11px] tabular-nums tracking-[0.2em] text-white/55">
+              {String(Math.round(progress * 100)).padStart(3, "0")} / 100
+            </p>
+          </div>
 
-      {/* how far along the road you are */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-5 pb-5 md:px-8 md:pb-8">
-        <div className="relative h-px w-full bg-white/20">
-          <span
-            className="absolute inset-y-0 left-0 bg-wave"
-            style={{ width: `${progress * 100}%` }}
-          />
-        </div>
-      </div>
+          {/* how far along the road you are */}
+          <div
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-5 pb-5 md:px-8 md:pb-8"
+            style={{ opacity: journeyOpacity }}
+          >
+            <div className="relative h-px w-full bg-white/20">
+              <span
+                className="absolute inset-y-0 left-0 bg-wave"
+                style={{ width: `${progress * 100}%` }}
+              />
+            </div>
+          </div>
     </div>
   );
 }

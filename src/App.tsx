@@ -37,11 +37,12 @@ import ShopHeroStudies from "./lab/ShopHeroStudies";
 import SeasonalSnowfall from "./components/SeasonalSnowfall";
 import Footer from "./components/Footer";
 import RevealFooterLayout from "./components/RevealFooter";
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { recordButtonClick } from "./lib/dbService";
 import { useTitleEntrance } from "./lib/useTitleEntrance";
 import { trackPageView } from "./lib/analytics";
 import { initClarityIfAllowed } from "./lib/clarity";
+import InitialLoadingPage from "./components/InitialLoadingPage";
 
 function AnalyticsPageTracker() {
   const location = useLocation();
@@ -240,7 +241,15 @@ function SiteShell() {
      Decided here rather than in each page, so the four cannot drift apart and
      a fifth is one entry away. The homepage wraps itself, because its sheet is
      violet and it has chrome of its own to sit outside the sheet. */
-  const REVEAL_FOOTER = ["/products", "/stores", "/discover", "/open-shop", "/terms", "/privacy"];
+  const REVEAL_FOOTER = [
+    "/products",
+    "/stores",
+    "/about",
+    "/discover",
+    "/open-shop",
+    "/terms",
+    "/privacy",
+  ];
   const hasRevealFooter =
     !isLab &&
     !isPortal &&
@@ -313,12 +322,69 @@ function RedirectRoute({ to }: { to: string }) {
  * move inside the route element because both read useLocation.
  */
 function Root() {
+  const { pathname } = useLocation();
+  const showAboutLoader = pathname.replace(/\/+$/, "") === "/about";
+  const [loaderPhase, setLoaderPhase] = useState<"loading" | "leaving" | "done">(
+    showAboutLoader ? "loading" : "done"
+  );
+  const [loaderProgress, setLoaderProgress] = useState(showAboutLoader ? 0 : 100);
+
+  useLayoutEffect(() => {
+    setLoaderPhase(showAboutLoader ? "loading" : "done");
+    setLoaderProgress(showAboutLoader ? 0 : 100);
+  }, [showAboutLoader]);
+
+  useEffect(() => {
+    if (!showAboutLoader) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const loadingDuration = reducedMotion ? 0 : 1500;
+    const exitDuration = reducedMotion ? 0 : 420;
+    let frame = 0;
+
+    if (reducedMotion) {
+      setLoaderProgress(100);
+    } else {
+      const startedAt = performance.now();
+      const updateProgress = (now: number) => {
+        const progress = Math.min(100, Math.floor(((now - startedAt) / loadingDuration) * 100));
+        setLoaderProgress(progress);
+        if (progress < 100) frame = window.requestAnimationFrame(updateProgress);
+      };
+      frame = window.requestAnimationFrame(updateProgress);
+    }
+
+    const leaveTimer = window.setTimeout(() => {
+      setLoaderProgress(100);
+      setLoaderPhase("leaving");
+    }, loadingDuration);
+    const doneTimer = window.setTimeout(
+      () => setLoaderPhase("done"),
+      loadingDuration + exitDuration
+    );
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(leaveTimer);
+      window.clearTimeout(doneTimer);
+    };
+  }, [showAboutLoader]);
+
+  const isAboutLoaderActive = showAboutLoader && loaderPhase === "loading";
   return (
     <>
-      <SmartScrollRestoration />
-      <ButtonClickTracker />
-      <AnalyticsPageTracker />
-      <SiteShell />
+      <div
+        className={isAboutLoaderActive ? "invisible" : undefined}
+        aria-hidden={isAboutLoaderActive}
+      >
+        <SmartScrollRestoration />
+        <ButtonClickTracker />
+        <AnalyticsPageTracker />
+        <SiteShell />
+      </div>
+      {showAboutLoader && loaderPhase !== "done" && (
+        <InitialLoadingPage phase={loaderPhase} progress={loaderProgress} />
+      )}
     </>
   );
 }

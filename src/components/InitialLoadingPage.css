@@ -1,0 +1,123 @@
+.initial-loader {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: clamp(1.25rem, 4vw, 3.5rem);
+  color: var(--color-paper);
+  background: var(--color-ink);
+  transition: opacity 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.initial-loader[data-phase="leaving"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.initial-loader__center {
+  display: grid;
+  width: min(100%, 22rem);
+  justify-items: center;
+  text-align: center;
+}
+
+.initial-loader__vessel {
+  position: relative;
+  display: grid;
+  width: min(100%, 19rem);
+  aspect-ratio: 1;
+  flex: none;
+  place-items: center;
+  transform: scale(1);
+  opacity: 1;
+  transition:
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 360ms ease;
+}
+
+.initial-loader[data-phase="leaving"] .initial-loader__vessel {
+  transform: scale(1.2);
+  opacity: 0;
+}
+
+.initial-loader__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.initial-loader__ring-track,
+.initial-loader__ring-progress {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.initial-loader__ring-track {
+  stroke: rgb(255 255 255 / 20%);
+}
+
+.initial-loader__ring-progress {
+  stroke: var(--color-wave);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 70ms linear;
+}
+
+.initial-loader__boat {
+  position: relative;
+  display: block;
+  width: 64%;
+  height: auto;
+  overflow: visible;
+}
+
+.initial-loader__boat-float {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: initial-loader-boat-bob 1.8s ease-in-out infinite;
+}
+
+.initial-loader__boat-waves {
+  animation: initial-loader-wave-drift 1.4s ease-in-out infinite alternate;
+}
+
+.initial-loader__label {
+  margin: 1.25rem 0 0;
+  color: rgb(255 255 255 / 72%);
+  font-family: var(--font-sans);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+}
+
+@keyframes initial-loader-boat-bob {
+  0%,
+  100% {
+    transform: translate(-3px, 0) rotate(0.5deg);
+  }
+
+  50% {
+    transform: translate(4px, -2px) rotate(-1deg);
+  }
+}
+
+@keyframes initial-loader-wave-drift {
+  to {
+    transform: translateX(-7px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .initial-loader,
+  .initial-loader__vessel,
+  .initial-loader__ring-progress,
+  .initial-loader__boat-float,
+  .initial-loader__boat-waves {
+    transition: none;
+    animation: none;
+  }
+}
