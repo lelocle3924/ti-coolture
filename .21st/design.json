@@ -781,6 +781,25 @@
       "recommendation": "A1 as the floor, B2 as the layer on top. A1 is the only direction that answers the note directly — a collection gets a size of its own instead of one that fits in a strip — and it reuses the filter bar, the paging and the product card that /products already has, so it costs close to nothing. B2 sits on A1 without replacing it: add a cover screen and forty words to the top of A1's collection page and A1 becomes B2. A collection with copy gets the poster; one without is still a decent catalogue page rather than a broken article, which is the failure mode B1 and B3 both have.",
       "openAfter": "A3 is worth doing whichever family wins: ?collection= in the /products filter bar is a few lines and it buys \"Mực và giấy dưới 300k\", which no other direction can express. It does not replace the page, because a facet has no cover. Also unresolved: who writes the copy, and whether collections are seeded by hand or cut from the taxonomy — the lab cuts them from the taxonomy only so the drafts have realistic sizes.",
       "onDecide": "Build /collections and /collections/:slug from the chosen direction, promote the collections + collection_products tables to real curated rows, and retire the homepage spring-tab panel to a teaser that links out. Set this decision to the chosen slug and delete the other five drafts from src/lab/CollectionStudies.tsx."
+    },
+    {
+      "id": "seasonal-snowfall",
+      "status": "decided",
+      "date": "2026-12-08",
+      "question": "How should the ambient winter snowfall render across both dark violet and white paper surfaces without breaking brand identity?",
+      "chosen": "brand-teal + bottom-edge + frost-crystal + balanced + frost-off + hard-locked-season",
+      "config": {
+        "contrast": "brand-teal",
+        "placement": "bottom-edge",
+        "style": "frost-crystal",
+        "density": "balanced",
+        "frost": "off",
+        "toggle": "none",
+        "schedule": "Annual Nov 1 (01/11) through Jan 15 (15/01), inclusive",
+        "scope": "All public pages; excluded from /portal, /shop-dashboard, /user-profile, /auth-gateway, /lab"
+      },
+      "rationale": "Uses strictly existing Tí Coolture brand tokens (--color-wave #39d6cf, --color-wave-ink #0b7c77, --color-paper #ffffff). Per-flake Y-coordinate sampling against [data-surface='light|dark'] keeps flakes crisp white+teal over violet/dark grounds and readable mint-teal over white paper catalog grids. Hard-locked to the Nov 1 – Jan 15 seasonal window with no visitor toggle chrome; still respects prefers-reduced-motion.",
+      "implementation": "src/components/SeasonalSnowfall.tsx mounted in SiteShell (src/App.tsx); temporary /lab/snow variants removed."
     }
   ],
   "evidence": [
