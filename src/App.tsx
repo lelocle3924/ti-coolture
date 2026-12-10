@@ -322,21 +322,10 @@ function RedirectRoute({ to }: { to: string }) {
  * move inside the route element because both read useLocation.
  */
 function Root() {
-  const { pathname } = useLocation();
-  const showAboutLoader = pathname.replace(/\/+$/, "") === "/about";
-  const [loaderPhase, setLoaderPhase] = useState<"loading" | "leaving" | "done">(
-    showAboutLoader ? "loading" : "done"
-  );
-  const [loaderProgress, setLoaderProgress] = useState(showAboutLoader ? 0 : 100);
-
-  useLayoutEffect(() => {
-    setLoaderPhase(showAboutLoader ? "loading" : "done");
-    setLoaderProgress(showAboutLoader ? 0 : 100);
-  }, [showAboutLoader]);
+  const [loaderPhase, setLoaderPhase] = useState<"loading" | "leaving" | "done">("loading");
+  const [loaderProgress, setLoaderProgress] = useState(0);
 
   useEffect(() => {
-    if (!showAboutLoader) return;
-
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const loadingDuration = reducedMotion ? 0 : 1500;
     const exitDuration = reducedMotion ? 0 : 420;
@@ -368,21 +357,20 @@ function Root() {
       window.clearTimeout(leaveTimer);
       window.clearTimeout(doneTimer);
     };
-  }, [showAboutLoader]);
+  }, []);
 
-  const isAboutLoaderActive = showAboutLoader && loaderPhase === "loading";
   return (
     <>
       <div
-        className={isAboutLoaderActive ? "invisible" : undefined}
-        aria-hidden={isAboutLoaderActive}
+        className={loaderPhase === "loading" ? "invisible" : undefined}
+        aria-hidden={loaderPhase === "loading"}
       >
         <SmartScrollRestoration />
         <ButtonClickTracker />
         <AnalyticsPageTracker />
         <SiteShell />
       </div>
-      {showAboutLoader && loaderPhase !== "done" && (
+      {loaderPhase !== "done" && (
         <InitialLoadingPage phase={loaderPhase} progress={loaderProgress} />
       )}
     </>

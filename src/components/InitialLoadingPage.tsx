@@ -47,14 +47,14 @@ export default function InitialLoadingPage({ phase, progress }: InitialLoadingPa
             <g className="initial-loader__boat-float">
               <path
                 d="M10 49q8 5 20 7l10 2h41c20-1 29-8 35-20-2 14-12 23-27 27H41c-14-1-24-6-31-16Z"
-                fill="var(--color-wave)"
+                fill="var(--color-ink)"
                 stroke="var(--color-paper)"
                 strokeLinejoin="round"
                 strokeWidth="2"
               />
               <circle cx="39" cy="55" r="3.5" fill="var(--color-ink)" stroke="var(--color-paper)" strokeWidth="1.4" />
               <circle cx="39" cy="55" r="0.8" fill="var(--color-paper)" />
-              <path d="M43 57V46l9-7h14l9 7v11" fill="var(--color-wave)" stroke="var(--color-paper)" strokeWidth="1.6" />
+              <path d="M43 57V46l9-7h14l9 7v11" fill="var(--color-ink)" stroke="var(--color-paper)" strokeWidth="1.6" />
               <path d="M86 57V24" stroke="var(--color-paper)" strokeWidth="1.5" />
               <path d="M87 24h17v11H87Z" fill="#da251d" />
               <path
