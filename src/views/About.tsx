@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { RibbonLoop } from "../components/BrandShapes";
+import ChristmasSleigh from "../components/ChristmasSleigh";
+import { isSnowSeason } from "../components/SeasonalSnowfall";
 import { useReducedMotion } from "../lib/useAutoHideChrome";
 import "../home/home.css";
 
@@ -81,6 +83,14 @@ interface Placed extends Stop {
   side: 1 | -1;
 }
 
+function getRoadHeading(path: SVGPathElement, distance: number, length: number, reverse: boolean) {
+  const sample = Math.min(20, length / 2);
+  const before = path.getPointAtLength(Math.max(0, distance - sample));
+  const after = path.getPointAtLength(Math.min(length, distance + sample));
+  const tangent = (Math.atan2(after.y - before.y, after.x - before.x) * 180) / Math.PI;
+  return tangent + (reverse ? 180 : 0);
+}
+
 /** ⚠ PLACEHOLDER — chapter headings the team will rewrite. */
 const CHAPTERS = [
   { at: 0.015, label: "MỞ ĐẦU", title: "Tụi mình là ai" },
@@ -107,7 +117,12 @@ export default function About() {
   const [progress, setProgress] = useState(0);
   const [placed, setPlaced] = useState<Placed[]>([]);
   const [roadLength, setRoadLength] = useState(1);
-  const [camera, setCamera] = useState({ x: 0, y: 0 });
+  const [cameraProgress, setCameraProgress] = useState(0);
+  const [roadAngle, setRoadAngle] = useState(90);
+  const cameraTarget = useRef(0);
+  const travelDirection = useRef<1 | -1>(1);
+  const previousProgress = useRef(0);
+  const snowSeason = isSnowSeason();
 
   /* world is a tall canvas; the viewport is a window onto it */
   const world = useMemo(
@@ -169,7 +184,13 @@ export default function About() {
         const el = scrollerRef.current;
         if (!el) return;
         const max = el.scrollHeight - window.innerHeight;
-        setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0);
+        const next = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        if (Math.abs(next - previousProgress.current) > 0.00005) {
+          travelDirection.current = next > previousProgress.current ? 1 : -1;
+          previousProgress.current = next;
+        }
+        cameraTarget.current = next;
+        setProgress(next);
       });
     };
     onScroll();
@@ -180,43 +201,77 @@ export default function About() {
     };
   }, []);
 
-  /* Critically damped follow. Binding the camera straight to scrollTop reads
-     as mechanical; letting it chase the target keeps arrival soft and lets a
-     reversal blend instead of snapping. */
-  const target = useRef({ x: 0, y: 0 });
+  /* Follow distance along the path, not separate X/Y coordinates. This keeps
+     the camera on the road even when a fast scroll sends it through a bend. */
   useEffect(() => {
     const path = pathRef.current;
-    if (!path || !roadLength) return;
-    const pt = path.getPointAtLength(progress * roadLength);
-    target.current = { x: pt.x, y: pt.y };
-  }, [progress, roadLength]);
-
-  useEffect(() => {
     if (reduced) {
-      setCamera(target.current);
+      setCameraProgress(cameraTarget.current);
+      if (path && roadLength) {
+        setRoadAngle(
+          getRoadHeading(
+            path,
+            cameraTarget.current * roadLength,
+            roadLength,
+            travelDirection.current < 0 || cameraTarget.current >= 0.9995
+          )
+        );
+      }
       return;
     }
+    if (!path) return;
+    const length = path.getTotalLength();
     let frame = 0;
-    let vx = 0;
-    let vy = 0;
+    let velocity = 0;
+    let position = cameraProgress;
+    let heading = roadAngle;
     let last = performance.now();
     const omega = (2 * Math.PI) / 0.5;
 
     const tick = (now: number) => {
       const dt = Math.min(0.032, (now - last) / 1000);
       last = now;
-      setCamera((c) => {
-        const ax = -2 * omega * vx - omega * omega * (c.x - target.current.x);
-        const ay = -2 * omega * vy - omega * omega * (c.y - target.current.y);
-        vx += ax * dt;
-        vy += ay * dt;
-        return { x: c.x + vx * dt, y: c.y + vy * dt };
-      });
+      const acceleration =
+        -2 * omega * velocity - omega * omega * (position - cameraTarget.current);
+      velocity += acceleration * dt;
+      position = Math.min(1, Math.max(0, position + velocity * dt));
+      const desiredHeading = getRoadHeading(
+        path,
+        position * length,
+        length,
+        travelDirection.current < 0 || position >= 0.9995
+      );
+      heading += (desiredHeading - heading) * (1 - Math.exp(-8 * dt));
+      setCameraProgress(position);
+      setRoadAngle(heading);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [reduced]);
+  }, [reduced, road]);
+
+  useEffect(() => {
+    if (!reduced) return;
+    setCameraProgress(progress);
+    const path = pathRef.current;
+    if (path && roadLength) {
+      setRoadAngle(
+        getRoadHeading(
+          path,
+          progress * roadLength,
+          roadLength,
+          travelDirection.current < 0 || progress >= 0.9995
+        )
+      );
+    }
+  }, [progress, reduced, roadLength]);
+
+  const camera = useMemo(() => {
+    const path = pathRef.current;
+    if (!path || !roadLength) return { x: 0, y: 0 };
+    const point = path.getPointAtLength(cameraProgress * roadLength);
+    return { x: point.x, y: point.y };
+  }, [cameraProgress, roadLength, road]);
 
   /* A phone has no room to hang a card beside the road: at 390px a card
      offset sideways from the centre runs straight off the edge. There the
@@ -227,7 +282,7 @@ export default function About() {
   /* the viewfinder sits a little above centre, so what is ahead has room */
   const anchorX = size.w / 2;
   const anchorY = size.h * (narrow ? 0.32 : 0.52);
-  const drawn = progress * roadLength;
+  const drawn = cameraProgress * roadLength;
 
   const activeChapter =
     [...CHAPTERS].reverse().find((c) => progress >= c.at - 0.02) ?? CHAPTERS[0];
@@ -270,7 +325,7 @@ export default function About() {
             <path
               d={road}
               fill="none"
-              stroke="var(--color-wave)"
+              stroke={snowSeason ? "var(--color-paper)" : "var(--color-wave)"}
               strokeWidth="6"
               strokeLinecap="round"
               style={{
@@ -372,12 +427,20 @@ export default function About() {
           })}
         </div>
 
-        {/* the traveller — a bead pinned to the viewfinder, on the line */}
-        <span
-          aria-hidden="true"
-          className="absolute h-4 w-4 rounded-full bg-paper ring-4 ring-wave"
-          style={{ left: anchorX, top: anchorY, transform: "translate(-50%, -50%)" }}
-        />
+        {/* The holiday traveller stays at the camera's sampled point on the road. */}
+        {snowSeason ? (
+          <ChristmasSleigh
+            angle={roadAngle}
+            left={anchorX}
+            top={anchorY}
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="absolute h-4 w-4 rounded-full bg-paper ring-4 ring-wave"
+            style={{ left: anchorX, top: anchorY, transform: "translate(-50%, -50%)" }}
+          />
+        )}
       </div>
 
       {/* Chapter and distance. The wordmark is not repeated here — the shared

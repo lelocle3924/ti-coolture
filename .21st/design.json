@@ -800,6 +800,15 @@
       },
       "rationale": "Uses strictly existing Tí Coolture brand tokens (--color-wave #39d6cf, --color-wave-ink #0b7c77, --color-paper #ffffff). Per-flake Y-coordinate sampling against [data-surface='light|dark'] keeps flakes crisp white+teal over violet/dark grounds and readable mint-teal over white paper catalog grids. Hard-locked to the Nov 1 – Jan 15 seasonal window with no visitor toggle chrome; still respects prefers-reduced-motion.",
       "implementation": "src/components/SeasonalSnowfall.tsx mounted in SiteShell (src/App.tsx); temporary /lab/snow variants removed."
+    },
+    {
+      "id": "about-christmas-traveller",
+      "status": "decided",
+      "date": "2026-12-10",
+      "question": "How should the Christmas traveller follow the About page road?",
+      "chosen": "A top-down red Santa sleigh with a clear Christmas hat and two cute brown reindeer; the road behind turns white and restores as he returns",
+      "rationale": "Keeps the existing one-stroke road and viewfinder, replacing only its traveller. A critically damped scalar follow samples the road itself so sharp scroll changes stay on the path. The sleigh follows its smooth tangent, turns around at the end, and eases through a heading change when scroll direction reverses. The seasonal road highlight follows that same progress, so reversing restores the road while Santa stays in his original colours. The existing annual isSnowSeason window and reduced-motion preference remain in force.",
+      "implementation": "src/components/ChristmasSleigh.tsx and src/views/About.tsx"
     }
   ],
   "evidence": [
