@@ -35,6 +35,7 @@ const NAV = [
   { to: "/products", label: "Sản phẩm" },
   { to: "/stores", label: "Shop" },
   { to: "/discover", label: "Khám phá" },
+  { to: "/blog", label: "Blog" },
   { to: "/about", label: "Tụi mình", hidden: true },
 ];
 

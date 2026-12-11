@@ -38,6 +38,7 @@ const SITEMAP = [
   { to: "/products", label: "Sản phẩm" },
   { to: "/stores", label: "Shop" },
   { to: "/discover", label: "Khám phá" },
+  { to: "/blog", label: "Blog" },
   { to: "/terms", label: "Điều khoản" },
   { to: "/privacy", label: "Bảo mật" },
   { to: "/open-shop", label: "Hợp tác" },
@@ -86,7 +87,7 @@ function RevealFooter({ reveal }: { reveal: number }) {
       /* pt and pb are dvh-derived for the same reason the pinned How-it-works
          pane is: at 560px of viewport the rem-sized version put the legal row
          below the fold with no way to reach it. */
-      className="fixed inset-x-0 bottom-0 z-0 flex h-[100dvh] flex-col justify-between overflow-hidden bg-brand px-5 pb-[clamp(0.85rem,6dvh,4rem)] pt-[clamp(3.75rem,11dvh,6.5rem)] text-paper md:px-10 xl:px-24"
+      className="fixed inset-x-0 bottom-0 z-0 flex h-[100dvh] flex-col justify-between overflow-hidden bg-brand px-5 pb-[clamp(0.85rem,6dvh,4rem)] pt-[clamp(7rem,12dvh,8rem)] text-paper md:px-10 xl:px-24"
       aria-label="Chân trang"
     >
       <div className="grid gap-[clamp(0.75rem,3.5dvh,2.5rem)] sm:grid-cols-2 lg:grid-cols-[1fr_auto]">

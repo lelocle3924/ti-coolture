@@ -150,7 +150,7 @@ export default function About() {
         if (pageBottom === undefined) return;
         const viewportHeight = window.innerHeight || 1;
         setFooterRevealProgress(
-          Math.min(1, Math.max(0, -pageBottom / viewportHeight))
+          Math.min(1, Math.max(0, 1 - pageBottom / viewportHeight))
         );
       });
     };
@@ -313,11 +313,7 @@ export default function About() {
 
   const activeChapter =
     [...CHAPTERS].reverse().find((c) => progress >= c.at - 0.02) ?? CHAPTERS[0];
-  const journeyOpacity = reduced
-    ? footerRevealProgress > 0
-      ? 0
-      : 1
-    : 1 - footerRevealProgress;
+  const journeyOpacity = 1 - footerRevealProgress;
 
   return (
     <div
@@ -375,6 +371,14 @@ export default function About() {
             />
           </svg>
 
+          {snowSeason && (
+            <ChristmasSleigh
+              angle={roadAngle}
+              left={camera.x}
+              top={camera.y}
+            />
+          )}
+
           {/* the knots — the ribbon marks each chapter */}
           {placed
             .filter((s) => s.kind === "chapter")
@@ -419,7 +423,7 @@ export default function About() {
             if (s.kind === "chapter") {
               const c = s.payload as (typeof CHAPTERS)[number];
               return (
-                <div key={`c-${i}`} className="absolute w-[min(78vw,34rem)]" style={style}>
+                <div key={`c-${i}`} className="absolute z-[2] w-[min(78vw,34rem)]" style={style}>
                   <p className="text-[11px] tracking-[0.28em] text-wave">{c.label}</p>
                   <h2 className="display mt-3 text-[clamp(1.9rem,5.2vw,4.25rem)] normal-case leading-[1.02]">
                     {c.title}
@@ -431,7 +435,7 @@ export default function About() {
             if (s.kind === "passage") {
               const p = s.payload as (typeof PASSAGES)[number];
               return (
-                <div key={`p-${i}`} className="absolute w-[min(74vw,30rem)]" style={style}>
+                <div key={`p-${i}`} className="absolute z-[2] w-[min(74vw,30rem)]" style={style}>
                   {/* The empty measure is the point: it shows the team exactly
                       how much room the copy has on the road before it is
                       written, rather than pretending with filler prose. */}
@@ -447,7 +451,7 @@ export default function About() {
             }
 
             return (
-              <div key={`e-${i}`} className="absolute w-[min(78vw,30rem)]" style={style}>
+              <div key={`e-${i}`} className="absolute z-[2] w-[min(78vw,30rem)]" style={style}>
                 <h2 className="display text-[clamp(1.8rem,4.4vw,3rem)] normal-case leading-[1.05]">
                   Bạn làm đồ đẹp? Kể Tí nghe
                 </h2>
@@ -467,14 +471,7 @@ export default function About() {
           })}
         </div>
 
-        {/* The holiday traveller stays at the camera's sampled point on the road. */}
-        {snowSeason ? (
-          <ChristmasSleigh
-            angle={roadAngle}
-            left={anchorX}
-            top={anchorY}
-          />
-        ) : (
+        {!snowSeason && (
           <span
             aria-hidden="true"
             className="absolute h-4 w-4 rounded-full bg-paper ring-4 ring-wave"

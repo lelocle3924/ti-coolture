@@ -804,20 +804,29 @@
     {
       "id": "about-christmas-traveller",
       "status": "decided",
-      "date": "2026-12-10",
+      "date": "2026-12-11",
       "question": "How should the Christmas traveller follow the About page road?",
-      "chosen": "A top-down red Santa sleigh with a clear Christmas hat and two cute brown reindeer; the road behind turns white and restores as he returns",
-      "rationale": "Keeps the existing one-stroke road and viewfinder, replacing only its traveller. A critically damped scalar follow samples the road itself so sharp scroll changes stay on the path. The sleigh follows its smooth tangent, turns around at the end, and eases through a heading change when scroll direction reverses. The seasonal road highlight follows that same progress, so reversing restores the road while Santa stays in his original colours. The existing annual isSnowSeason window and reduced-motion preference remain in force.",
-      "implementation": "src/components/ChristmasSleigh.tsx and src/views/About.tsx"
+      "chosen": "The user's colorful Santa-and-two-reindeer sleigh illustration, with its white background removed, following the existing road animation",
+      "rationale": "Only the traveler artwork changes. The transparent image is aligned to the existing road heading; the critically damped path-following, reverse turn, seasonal road highlight, reduced-motion behavior, and gradual road/traveler fade as the footer is revealed remain unchanged.",
+      "implementation": "public/christmas-traveller.png, src/components/ChristmasSleigh.tsx, and src/views/About.tsx"
     },
     {
       "id": "initial-loader-vietnamese-fishing-boat",
       "status": "decided",
-      "date": "2026-12-10",
+      "date": "2026-12-11",
       "question": "How should the loader boat feel local and move?",
-      "chosen": "A compact, long Vietnamese fishing boat drawn in white line art, with a small outlined cabin, one red-and-yellow Vietnamese flag at the bow, and a small round detail under the hull, gently gliding over violet and teal waves",
-      "rationale": "Uses the user's reference for the boat's long low silhouette and raised bow; the cabin and round under-hull detail are simple white outlines. The single flag uses national colors. Violet and teal brand tokens color the waves, and looping motion is disabled for prefers-reduced-motion.",
-      "implementation": "src/components/InitialLoadingPage.tsx and src/components/InitialLoadingPage.css"
+      "chosen": "The user's colorful Vietnamese fishing boat image, slightly enlarged and layered so its bow passes in front of the loading ring while its stern stays behind it, gently gliding over violet and teal waves",
+      "rationale": "Uses the exact boat and Vietnamese flag from the user's supplied image as a transparent PNG. The full boat remains visible, the ring overlays its stern only where they intersect, and a synchronized image layer puts the bow in front of the ring. The violet and teal brand-token waves remain, and looping motion is disabled for prefers-reduced-motion.",
+      "implementation": "public/boat-loader.png, src/components/InitialLoadingPage.tsx, and src/components/InitialLoadingPage.css"
+    },
+    {
+      "id": "vietnamese-first-blog-index",
+      "status": "decided",
+      "date": "2026-12-11",
+      "question": "How should the Blog page present editorial stories?",
+      "chosen": "A Vietnamese-first editorial index with topic filters, a featured story, and smaller story previews using the existing blog data and labeled 3:2 cover placeholders",
+      "rationale": "Uses the project's existing blog-post adapter and seed entries rather than inventing additional content. The layout follows the existing brand tokens and typography, avoids stock photography, and keeps reading-time and publication metadata tied to the data.",
+      "implementation": "src/views/Blog.tsx, src/App.tsx, src/components/Header.tsx, src/components/Footer.tsx, and src/components/RevealFooter.tsx"
     }
   ],
   "evidence": [

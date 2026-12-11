@@ -38,6 +38,7 @@ export default function Footer() {
                 { to: "/products", label: "Sản phẩm" },
                 { to: "/stores", label: "Shop" },
                 { to: "/discover", label: "Khám phá" },
+                { to: "/blog", label: "Blog" },
               ].map((item) => (
                 <li key={item.label}>
                   <Link

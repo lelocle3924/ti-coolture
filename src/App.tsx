@@ -20,6 +20,7 @@ import Wishlist from "./views/Wishlist";
 import Stores from "./views/Stores";
 import About from "./views/About";
 import Discovery from "./views/Discovery";
+import Blog from "./views/Blog";
 import OpenShop from "./views/OpenShop";
 import Terms from "./views/Terms";
 import Privacy from "./views/Privacy";
@@ -246,6 +247,7 @@ function SiteShell() {
     "/stores",
     "/about",
     "/discover",
+    "/blog",
     "/open-shop",
     "/terms",
     "/privacy",
@@ -399,6 +401,8 @@ const router = createBrowserRouter([
       { path: "privacy", element: <Privacy /> },
       { path: "discover", element: <Discovery /> },
       { path: "discover/:routeId", element: <Discovery /> },
+      { path: "blog", element: <Blog /> },
+      { path: "journal", element: <Navigate to="/blog" replace /> },
       { path: "shop-dashboard", element: <ShopDashboard /> },
       { path: "user-profile", element: <UserProfile /> },
       { path: "auth-gateway", element: <AuthGateway /> },
