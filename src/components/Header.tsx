@@ -35,7 +35,6 @@ const NAV = [
   { to: "/products", label: "Sản phẩm" },
   { to: "/stores", label: "Shop" },
   { to: "/discover", label: "Khám phá" },
-  { to: "/blog", label: "Blog" },
   { to: "/about", label: "Tụi mình", hidden: true },
 ];
 
@@ -179,7 +178,7 @@ function SearchOverlay({ onClose }: { onClose: () => void }) {
   const suggestions = useMemo(() => sample(products, SEARCH_ROWS, seed.current), [products]);
 
   const hits = useMemo(() => {
-    if (!query.trim()) return [];
+    if (!query.trim() || query.trim().toLowerCase() === "/blog") return [];
     const q = normalizeVietnamese(query);
     return products
       .filter((p) => normalizeVietnamese(`${p.name} ${p.storeName} ${p.category}`).includes(q))
@@ -187,11 +186,17 @@ function SearchOverlay({ onClose }: { onClose: () => void }) {
   }, [query, products]);
 
   const searching = !!query.trim();
+  const blogRouteRequested = query.trim().toLowerCase() === "/blog";
   const rows = searching ? hits : suggestions;
 
   const submit = (term: string) => {
     const clean = term.trim();
     if (!clean) return;
+    if (clean.toLowerCase() === "/blog") {
+      navigate("/blog");
+      onClose();
+      return;
+    }
     rememberSearch(clean);
     navigate(`/products?q=${encodeURIComponent(clean)}`);
     onClose();
@@ -221,7 +226,7 @@ function SearchOverlay({ onClose }: { onClose: () => void }) {
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm sản phẩm, shop…"
+            placeholder="Tìm sản phẩm, shop hoặc nhập /blog…"
             className="w-full bg-transparent text-base outline-none placeholder:text-ink/35"
           />
           <button type="button" onClick={onClose} aria-label="Đóng tìm kiếm">
@@ -277,7 +282,25 @@ function SearchOverlay({ onClose }: { onClose: () => void }) {
           </ul>
         )}
 
-        {searching && hits.length === 0 && (
+        {blogRouteRequested && (
+          <ul className="max-h-[52vh] overflow-y-auto py-1">
+            <li className="ti-search-hit">
+              <Link
+                to="/blog"
+                onClick={onClose}
+                className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-paper-warm"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm">Tạp chí</span>
+                  <span className="block text-[11px] text-ink/50">Mở trang tạp chí</span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-brand" />
+              </Link>
+            </li>
+          </ul>
+        )}
+
+        {searching && hits.length === 0 && !blogRouteRequested && (
           <p className="px-5 py-6 text-sm text-ink/55">Chưa tìm thấy gì khớp với “{query}”.</p>
         )}
       </div>

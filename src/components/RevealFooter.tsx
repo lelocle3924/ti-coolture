@@ -38,7 +38,6 @@ const SITEMAP = [
   { to: "/products", label: "Sản phẩm" },
   { to: "/stores", label: "Shop" },
   { to: "/discover", label: "Khám phá" },
-  { to: "/blog", label: "Blog" },
   { to: "/terms", label: "Điều khoản" },
   { to: "/privacy", label: "Bảo mật" },
   { to: "/open-shop", label: "Hợp tác" },
