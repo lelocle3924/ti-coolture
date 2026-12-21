@@ -1,0 +1,74 @@
+.christmas-lights {
+  pointer-events: none;
+}
+
+.christmas-lights-fixed {
+  position: fixed !important;
+  inset-inline: 0 !important;
+  top: 4.25rem !important;
+  z-index: 40 !important;
+  width: 100vw !important;
+  height: 4rem !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+}
+
+@media (min-width: 768px) {
+  .christmas-lights-fixed {
+    top: 5rem !important;
+    height: 5rem !important;
+  }
+}
+
+.christmas-light__bulb {
+  animation: christmas-light-breathe 2.4s ease-in-out infinite alternate;
+  animation-delay: var(--light-delay);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.christmas-light__shine {
+  animation: christmas-light-shine 2.4s ease-in-out infinite alternate;
+  animation-delay: var(--light-delay);
+}
+
+@keyframes christmas-light-breathe {
+  0% {
+    filter: brightness(0.95) saturate(1.15)
+      drop-shadow(0 0 2px var(--light-color));
+    opacity: 0.82;
+  }
+  55% {
+    filter: brightness(1.28) saturate(1.35)
+      drop-shadow(0 0 7px var(--light-color));
+    opacity: 1;
+  }
+  100% {
+    filter: brightness(1.55) saturate(1.45)
+      drop-shadow(0 0 13px var(--light-color));
+    opacity: 1;
+  }
+}
+
+@keyframes christmas-light-shine {
+  0% {
+    opacity: 0.48;
+  }
+  100% {
+    opacity: 0.9;
+  }
+}
+
+
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-light__bulb,
+  .christmas-light__shine {
+    animation: none;
+  }
+
+  .christmas-light__bulb {
+    filter: brightness(1.25) saturate(1.3)
+      drop-shadow(0 0 7px var(--light-color));
+  }
+}

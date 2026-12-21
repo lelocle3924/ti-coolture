@@ -36,6 +36,7 @@ import TitleMotionStudies from "./lab/TitleMotionStudies";
 import StoreSpeedStudies from "./lab/StoreSpeedStudies";
 import ShopHeroStudies from "./lab/ShopHeroStudies";
 import SeasonalSnowfall from "./components/SeasonalSnowfall";
+import FixedChristmasLights from "./components/FixedChristmasLights";
 import Footer from "./components/Footer";
 import RevealFooterLayout from "./components/RevealFooter";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -268,6 +269,7 @@ function SiteShell() {
   return (
     <div className="min-h-screen bg-ink flex flex-col justify-between selection:bg-wave selection:text-ink font-sans text-ink">
       {!isLab && !isPortal && <Header />}
+      {!isLab && !isPortal && <FixedChristmasLights />}
       {/* The nav is a floating pill, so it sits over the page rather than
           pushing it down. Every page therefore needs the pill's height cleared
           at the top — except the homepage, whose hero owns that space and puts

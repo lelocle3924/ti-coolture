@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { fetchBlogPosts, type BlogPost } from "../lib/dbService";
+import { useReducedMotion } from "../lib/useAutoHideChrome";
 
 const DATE_FORMATTER = new Intl.DateTimeFormat("vi-VN", {
   day: "2-digit",
@@ -16,11 +17,17 @@ function formatPublishedDate(publishedAt: string): string | null {
   return Number.isNaN(date.getTime()) ? null : DATE_FORMATTER.format(date);
 }
 
-function PostCover({ post }: { post: BlogPost }) {
+function PostCover({
+  post,
+  className = "aspect-[3/2]",
+}: {
+  post: BlogPost;
+  className?: string;
+}) {
   const [failed, setFailed] = useState(false);
 
   return (
-    <div className="relative aspect-[3/2] overflow-hidden bg-paper-warm">
+    <div className={`relative overflow-hidden bg-paper-warm ${className}`}>
       {post.coverUrl && !failed ? (
         <img
           src={post.coverUrl}
@@ -50,6 +57,100 @@ function PostMeta({ post }: { post: BlogPost }) {
       {publishedDate && <time dateTime={post.publishedAt}>{publishedDate}</time>}
       {publishedDate && post.readMinutes > 0 && <span aria-hidden="true">·</span>}
       {post.readMinutes > 0 && <span>{post.readMinutes} phút đọc</span>}
+    </div>
+  );
+}
+
+function PostCarousel({ posts }: { posts: BlogPost[] }) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+
+  useEffect(() => {
+    if (reduced || posts.length < 2) return;
+
+    const timer = window.setInterval(() => {
+      const track = trackRef.current;
+      if (!track) return;
+
+      const lane = track.firstElementChild as HTMLElement | null;
+      const firstCard = lane?.firstElementChild as HTMLElement | null;
+      if (!lane || !firstCard) return;
+
+      const gap = Number.parseFloat(window.getComputedStyle(lane).columnGap) || 0;
+      const maxScroll = track.scrollWidth - track.clientWidth;
+      const atEnd = track.scrollLeft >= maxScroll - 2;
+
+      if (atEnd) {
+        track.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        track.scrollBy({
+          left: firstCard.offsetWidth + gap,
+          behavior: "smooth",
+        });
+      }
+    }, 5000);
+
+    return () => window.clearInterval(timer);
+  }, [posts, reduced]);
+
+  return (
+    <div
+      ref={trackRef}
+      role="region"
+      aria-label="Danh sách bài viết"
+      tabIndex={0}
+      className="w-full overflow-x-auto scroll-smooth pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      style={{ scrollSnapType: "x mandatory" }}
+    >
+      <div className="flex w-full gap-0">
+        {posts.map((post) => (
+          <article
+            key={post.id}
+            className="w-full flex-none overflow-hidden border border-ink/10 bg-paper"
+            style={{ scrollSnapAlign: "start" }}
+          >
+            <div className="relative">
+              <PostCover post={post} className="aspect-video" />
+              <div className="absolute inset-x-0 bottom-0 flex justify-center bg-ink/70 px-4 py-3 backdrop-blur-sm">
+                <p className="label text-center text-paper">
+                  {post.topic || "BLOG"}
+                </p>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PostGrid({ posts }: { posts: BlogPost[] }) {
+  return (
+    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {posts.map((post) => (
+        <article
+          key={post.id}
+          className="overflow-hidden border border-ink/10 bg-paper"
+        >
+          <PostCover post={post} />
+          <div className="flex min-h-[12rem] flex-col justify-between gap-5 p-5">
+            <div>
+              <p className="label text-brand-deep">
+                {post.topic || "BLOG"}
+              </p>
+              <h3 className="mt-3 text-lg font-semibold leading-snug">
+                {post.title}
+              </h3>
+              {post.excerpt && (
+                <p className="mt-3 text-sm leading-6 text-ink/65">
+                  {post.excerpt}
+                </p>
+              )}
+            </div>
+            <PostMeta post={post} />
+          </div>
+        </article>
+      ))}
     </div>
   );
 }
@@ -87,12 +188,10 @@ export default function Blog() {
         : posts.filter((post) => post.topic === activeTopic),
     [activeTopic, posts],
   );
-  const [featuredPost, ...otherPosts] = visiblePosts;
-
   return (
     <main className="bg-paper text-ink">
       <section className="mx-auto max-w-7xl px-5 pb-10 pt-12 md:px-8 md:pt-16">
-        <div className="grid gap-8 border-b border-ink/15 pb-10 md:grid-cols-[1.25fr_.75fr] md:items-end md:pb-12">
+        <div className="grid gap-8 border-b border-ink/15 pb-10 md:grid-cols-[.82fr_1.18fr] md:items-center md:pb-12">
           <div>
             <p className="label text-brand">TÍ COOLTURE / BLOG</p>
             <h1
@@ -101,21 +200,18 @@ export default function Blog() {
             >
               Chuyện sau mỗi món đồ
             </h1>
-          </div>
-          <div className="max-w-md pb-1 md:justify-self-end">
-            <span aria-hidden="true" className="mb-5 block h-1 w-14 bg-wave" />
-            <p className="text-sm leading-7 text-ink/70">
+            <span aria-hidden="true" className="mb-5 mt-7 block h-1 w-14 bg-wave" />
+            <p className="max-w-xl text-sm leading-7 text-ink/70">
               Những câu chuyện về thủ công, thương hiệu độc lập và những điểm dừng
               đáng nhớ — được Tí tuyển chọn.
             </p>
-            <a
-              href="#blog-list"
-              className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-deep underline decoration-brand/30 underline-offset-4 transition-colors hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
-            >
-              Đọc các câu chuyện
-              <ArrowDown aria-hidden="true" className="h-4 w-4" />
-            </a>
           </div>
+
+          {!isLoading && !loadError && visiblePosts.length > 0 && (
+            <div className="min-w-0">
+              <PostCarousel posts={visiblePosts} />
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-5 text-[11px] font-medium tracking-[0.12em] text-ink/50">
@@ -181,59 +277,9 @@ export default function Blog() {
                 Thử tải lại
               </button>
             </div>
-          ) : featuredPost ? (
+          ) : visiblePosts.length > 0 ? (
             <div className="pt-7">
-              <article
-                key={featuredPost.id}
-                className="grid overflow-hidden border border-ink/10 bg-paper md:grid-cols-[1.08fr_.92fr]"
-              >
-                <PostCover post={featuredPost} />
-                <div className="flex flex-col justify-between gap-8 p-6 md:p-9">
-                  <div>
-                    <p className="label text-brand-deep">
-                      {featuredPost.topic || "BLOG"}
-                    </p>
-                    <h3 className="display mt-5 text-[clamp(2rem,4vw,3.8rem)] leading-[.98] text-ink">
-                      {featuredPost.title}
-                    </h3>
-                    {featuredPost.excerpt && (
-                      <p className="mt-5 max-w-prose text-sm leading-7 text-ink/65">
-                        {featuredPost.excerpt}
-                      </p>
-                    )}
-                  </div>
-                  <PostMeta post={featuredPost} />
-                </div>
-              </article>
-
-              {otherPosts.length > 0 && (
-                <div className="mt-7 grid gap-5 md:grid-cols-2">
-                  {otherPosts.map((post) => (
-                    <article
-                      key={post.id}
-                      className="grid overflow-hidden border border-ink/10 bg-paper sm:grid-cols-[.9fr_1.1fr]"
-                    >
-                      <PostCover post={post} />
-                      <div className="flex flex-col justify-between gap-5 p-5">
-                        <div>
-                          <p className="label text-brand-deep">
-                            {post.topic || "BLOG"}
-                          </p>
-                          <h3 className="mt-3 text-lg font-semibold leading-snug">
-                            {post.title}
-                          </h3>
-                          {post.excerpt && (
-                            <p className="mt-3 text-sm leading-6 text-ink/65">
-                              {post.excerpt}
-                            </p>
-                          )}
-                        </div>
-                        <PostMeta post={post} />
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
+              <PostGrid posts={visiblePosts} />
             </div>
           ) : (
             <div className="py-16 text-center">

@@ -474,6 +474,7 @@ export default function Header() {
             </Link>
           </div>
         )}
+
       </header>
 
       {searchOpen && <SearchOverlay onClose={closeSearch} />}
