@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ArrowUpRight, Heart, Menu, Search, X } from "lucide-react";
-import Brandmark from "./Brandmark";
 import { useAutoHideChrome } from "../lib/useAutoHideChrome";
 import { useSurfaceTone } from "../lib/useSurfaceTone";
 import { fetchProducts } from "../lib/dbService";
 import { useSavedProducts } from "../lib/useSavedProducts";
 import { normalizeVietnamese } from "../lib/vietnamese";
 import type { Product } from "../types";
+import christmasLogo from "../assets/logo-ti-coolture-mu-noel.svg";
 
 /**
  * The site's navigation — one component, every page.
@@ -349,10 +349,12 @@ export default function Header() {
             aria-label="Tí Coolture — trang chủ"
             className="shrink-0 rounded-full px-3 py-1.5 transition-transform duration-300 hover:scale-105"
           >
-            {/* The teal group never moves. Only the COOLTURE lettering swaps:
-                white so it survives a dark ground, the mark's own violet once
-                there is a light one to sit on. */}
-            <Brandmark className="h-auto w-[68px] md:w-[74px]" body={tone.body} />
+            <img
+              src={christmasLogo}
+              alt="Tí Coolture"
+              draggable={false}
+              className="h-auto w-[68px] md:w-[74px]"
+            />
           </Link>
 
           <nav className="mx-auto hidden items-center gap-1 md:flex" aria-label="Điều hướng chính">

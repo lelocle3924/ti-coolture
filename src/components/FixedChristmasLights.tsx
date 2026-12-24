@@ -1,13 +1,20 @@
-import { createPortal } from "react-dom";
 import ChristmasLights from "./ChristmasLights";
+import { useAutoHideChrome } from "../lib/useAutoHideChrome";
 
 export default function FixedChristmasLights() {
-  if (typeof document === "undefined") return null;
+  const { hidden } = useAutoHideChrome();
 
-  return createPortal(
-    <div aria-hidden="true" className="christmas-lights-fixed">
+  return (
+    <div
+      id="christmas-lights-root"
+      aria-hidden="true"
+      className="christmas-lights-fixed transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+      style={{
+        transform: hidden ? "translateY(-140%)" : "translateY(0)",
+        willChange: "transform",
+      }}
+    >
       <ChristmasLights />
-    </div>,
-    document.body,
+    </div>
   );
 }

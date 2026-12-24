@@ -5,9 +5,9 @@
 .christmas-lights-fixed {
   position: fixed !important;
   inset-inline: 0 !important;
-  top: 4.25rem !important;
+  top: 0 !important; /* đổi nếu muốn sát mép trên */
   z-index: 40 !important;
-  width: 100vw !important;
+  width: 100% !important; /* tránh tràn ngang do 100vw trên Windows */
   height: 4rem !important;
   overflow: visible !important;
   pointer-events: none !important;

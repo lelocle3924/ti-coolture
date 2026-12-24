@@ -19,6 +19,7 @@ import SaveButton from "../components/SaveButton";
 import { triggerWebhook } from "../lib/dbService";
 import type { Product, TouristRoute } from "../types";
 import BrandSurround from "../components/BrandSurround";
+import HeroGifts from "../components/HeroGifts";
 import RevealFooterLayout from "../components/RevealFooter";
 import { RibbonLoop, WaveBottomCropped } from "../components/BrandShapes";
 import DistrictMap from "../home/DistrictMap";
@@ -488,6 +489,9 @@ function HeroDeck({ frames }: { frames: ReturnType<typeof useHomeData>["heroFram
     >
       {/* identity marks in the violet around the deck */}
       <BrandSurround />
+
+      {/* 3 Christmas gift boxes flanking the hero deck on desktop */}
+      <HeroGifts />
 
       <div className="relative z-10 w-full">
         {/* The deck.
