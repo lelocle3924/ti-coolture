@@ -46,6 +46,7 @@ import "../home/home.css";
 /* ── the road ──────────────────────────────────────────────────────────── */
 
 export type AboutSpeedMode = "wheel-clamp" | "camera-cap" | "off";
+export type AboutFooterExit = "pull" | "fade";
 
 export interface AboutRoadTuning {
   /** Horizontal swing as a fraction of world width (was 0.30). */
@@ -65,6 +66,12 @@ export interface AboutRoadTuning {
    * Zero: sleigh stays centered.
    */
   curvePan: number;
+  /**
+   * How the road/sleigh exits when RevealFooter uncovers underneath:
+   * - "pull": sticky 100dvh stage scrolls up with the purple sheet (no fade/ghosting)
+   * - "fade": legacy fixed viewfinder fades opacity out in place
+   */
+  footerExit: AboutFooterExit;
 }
 
 /** Exact 3.5 sine cycles = 7 clean alternating bends, finishing centered. */
@@ -81,6 +88,7 @@ export const ABOUT_ROAD_LEGACY: AboutRoadTuning = {
   responseTime: 0.5,
   speedMode: "off",
   curvePan: 0,
+  footerExit: "fade",
 };
 
 /** Default curve & controlled scroll pace on /about (locked 25/12). */
@@ -91,6 +99,7 @@ export const ABOUT_ROAD_DEFAULTS: AboutRoadTuning = {
   responseTime: 0.8,
   speedMode: "wheel-clamp",
   curvePan: 0.2,
+  footerExit: "pull",
 };
 
 /** Null on the site; populated only by /lab/about-road for live slider tuning. */
@@ -225,7 +234,6 @@ export default function About() {
   const roadTuning = roadOverride ?? ABOUT_ROAD_DEFAULTS;
 
   const pathRef = useRef<SVGPathElement>(null);
-  const scrollerRef = useRef<HTMLDivElement>(null);
 
   const [size, setSize] = useState({ w: 1440, h: 900 });
   const [progress, setProgress] = useState(0);
@@ -349,10 +357,11 @@ export default function About() {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        const el = scrollerRef.current;
+        const el = pageRef.current;
         if (!el) return;
-        const max = el.scrollHeight - window.innerHeight;
-        const next = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        const rect = el.getBoundingClientRect();
+        const max = rect.height - window.innerHeight;
+        const next = max > 0 ? Math.min(1, Math.max(0, -rect.top / max)) : 0;
         if (Math.abs(next - previousProgress.current) > 0.00005) {
           travelDirection.current = next > previousProgress.current ? 1 : -1;
           previousProgress.current = next;
@@ -380,9 +389,10 @@ export default function About() {
       const targetEl = e.target as HTMLElement | null;
       if (targetEl?.closest("[data-lab-panel]")) return;
 
-      const el = scrollerRef.current;
+      const el = pageRef.current;
       if (!el) return;
-      const max = el.scrollHeight - window.innerHeight;
+      const rect = el.getBoundingClientRect();
+      const max = rect.height - window.innerHeight;
       if (max <= 0) return;
 
       const dy =
@@ -393,9 +403,12 @@ export default function About() {
           : e.deltaY;
       if (dy === 0) return;
 
-      if (dy > 0 && window.scrollY >= max - 1 && cameraProgressRef.current >= 0.985) return;
-      if (dy < 0 && window.scrollY <= 0) return;
-      if (window.scrollY > max + 2) return;
+      const startY = window.scrollY + rect.top;
+      const endY = startY + max;
+
+      if (dy > 0 && window.scrollY >= endY - 1 && cameraProgressRef.current >= 0.98) return;
+      if (dy < 0 && window.scrollY <= startY) return;
+      if (window.scrollY > endY + 2) return;
 
       e.preventDefault();
 
@@ -403,16 +416,16 @@ export default function About() {
       const maxStepPx = Math.max(18, max * maxSpeed * 0.14);
       const clampedDy = Math.max(-maxStepPx, Math.min(maxStepPx, dy));
       const leadPx = max * maxSpeed * Math.min(0.65, Math.max(0.25, responseTime * 0.55));
-      const camY = cameraProgressRef.current * max;
+      const camY = startY + cameraProgressRef.current * max;
 
       const rawNextY = window.scrollY + clampedDy;
       const nextY = Math.max(
-        0,
-        Math.min(max, Math.max(camY - leadPx, Math.min(camY + leadPx, rawNextY)))
+        startY,
+        Math.min(endY, Math.max(camY - leadPx, Math.min(camY + leadPx, rawNextY)))
       );
 
       window.scrollTo(0, nextY);
-      const next = Math.min(1, Math.max(0, nextY / max));
+      const next = Math.min(1, Math.max(0, (nextY - startY) / max));
       if (Math.abs(next - previousProgress.current) > 0.00005) {
         travelDirection.current = next > previousProgress.current ? 1 : -1;
         previousProgress.current = next;
@@ -532,21 +545,24 @@ export default function About() {
 
   const activeBend =
     [...BEND_STOPS].reverse().find((b) => cameraProgress >= b.at - 0.05) ?? BEND_STOPS[0];
-  const journeyOpacity = 1 - footerRevealProgress;
+  const pullWithCurtain = roadTuning.footerExit === "pull";
+  const journeyOpacity = pullWithCurtain ? 1 : 1 - footerRevealProgress;
 
   return (
     <div
       ref={pageRef}
-      className="bg-brand text-paper"
-      style={{ fontFamily: "var(--font-sans)" }}
+      id="about-road-stage"
+      className="relative bg-brand text-paper"
+      style={{ fontFamily: "var(--font-sans)", height: `${scrollerHeightVh}vh` }}
     >
-      {/* the scroller only exists to give the journey a length */}
-      <div ref={scrollerRef} style={{ height: `${scrollerHeightVh}vh` }} />
-
       {/* ── the viewfinder ─────────────────────────────────────────────── */}
       <div
         data-camera-window
-        className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
+        className={
+          pullWithCurtain
+            ? "pointer-events-none sticky top-0 z-10 h-[100dvh] w-full overflow-hidden bg-brand"
+            : "pointer-events-none fixed inset-0 z-10 overflow-hidden"
+        }
         style={{ opacity: journeyOpacity }}
       >
         <div
@@ -696,32 +712,28 @@ export default function About() {
             style={{ left: anchorX, top: anchorY, transform: "translate(-50%, -50%)" }}
           />
         )}
-          </div>
 
-          {/* Chapter and distance. The wordmark is not repeated here — the shared
-              nav pill carries it on every page now. */}
-          <div
-            className="pointer-events-none fixed right-5 top-28 z-20 text-right md:right-8 md:top-28"
-            style={{ opacity: journeyOpacity }}
-          >
+        {pullWithCurtain && (
+          <div className="pointer-events-none absolute right-5 top-28 z-20 text-right md:right-8 md:top-28">
             <p className="text-[11px] tracking-[0.28em] text-wave">{activeBend.label}</p>
             <p className="mt-1 text-[11px] tabular-nums tracking-[0.2em] text-white/55">
               {String(Math.round(cameraProgress * 100)).padStart(3, "0")} / 100
             </p>
           </div>
+        )}
+      </div>
 
-          {/* how far along the road you are */}
-          <div
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-5 pb-5 md:px-8 md:pb-8"
-            style={{ opacity: journeyOpacity }}
-          >
-            <div className="relative h-px w-full bg-white/20">
-              <span
-                className="absolute inset-y-0 left-0 bg-wave"
-                style={{ width: `${cameraProgress * 100}%` }}
-              />
-            </div>
-          </div>
+      {!pullWithCurtain && (
+        <div
+          className="pointer-events-none fixed right-5 top-28 z-20 text-right md:right-8 md:top-28"
+          style={{ opacity: journeyOpacity }}
+        >
+          <p className="text-[11px] tracking-[0.28em] text-wave">{activeBend.label}</p>
+          <p className="mt-1 text-[11px] tabular-nums tracking-[0.2em] text-white/55">
+            {String(Math.round(cameraProgress * 100)).padStart(3, "0")} / 100
+          </p>
+        </div>
+      )}
     </div>
   );
 }

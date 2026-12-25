@@ -250,6 +250,7 @@ function SiteShell() {
      either — you get there by typing /lab. */
   const isLab = pathname === "/lab" || pathname.startsWith("/lab/");
   const isPortal = pathname === "/portal" || pathname.startsWith("/portal");
+  const isAbout = pathname === "/about";
   const isWorkspace =
     isPortal ||
     pathname === "/shop-dashboard" ||
@@ -293,7 +294,7 @@ function SiteShell() {
           pushing it down. Every page therefore needs the pill's height cleared
           at the top — except the homepage, whose hero owns that space and puts
           the deck under the pill on purpose. */}
-      <div ref={pageRef} className={`flex-grow ${isHome || isLab || isPortal ? "" : "pt-24 md:pt-28"}`}>
+      <div ref={pageRef} className={`flex-grow ${isHome || isLab || isPortal || isAbout ? "" : "pt-24 md:pt-28"}`}>
         <PageBody reveal={hasRevealFooter}>
           <Outlet />
         </PageBody>
@@ -314,7 +315,8 @@ function SiteShell() {
 function PageBody({ reveal, children }: { reveal: boolean; children: ReactNode }) {
   const { pathname } = useLocation();
   if (!reveal) return <>{children}</>;
-  const sheet = pathname.startsWith("/discover") ? "bg-brand" : "bg-paper";
+  const sheet =
+    pathname.startsWith("/discover") || pathname === "/about" ? "bg-brand" : "bg-paper";
   return <RevealFooterLayout sheet={sheet}>{children}</RevealFooterLayout>;
 }
 

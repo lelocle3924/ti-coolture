@@ -1,13 +1,15 @@
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { RotateCcw } from "lucide-react";
+import { ArrowDown, RotateCcw } from "lucide-react";
 import Header from "../components/Header";
+import RevealFooterLayout from "../components/RevealFooter";
 import About, {
   ABOUT_BASE_SCROLL_VH,
   ABOUT_ROAD_CYCLES,
   ABOUT_ROAD_DEFAULTS,
   ABOUT_ROAD_LEGACY,
   AboutRoadOverride,
+  type AboutFooterExit,
   type AboutRoadTuning,
   type AboutSpeedMode,
 } from "../views/About";
@@ -39,6 +41,17 @@ const SPEED_MODES: ReadonlyArray<readonly [AboutSpeedMode, string]> = [
   ["off", "Tắt (bản cũ)"],
 ];
 
+const FOOTER_EXITS: ReadonlyArray<readonly [AboutFooterExit, string]> = [
+  ["pull", "Kéo theo màn (mới)"],
+  ["fade", "Làm mờ tại chỗ (cũ)"],
+];
+
+/** Lab opens on the sticky-curtain footer fix so it can be judged right away. */
+const LAB_DEFAULTS: AboutRoadTuning = {
+  ...ABOUT_ROAD_DEFAULTS,
+  footerExit: "pull",
+};
+
 function parseClamped(raw: string | null, min: number, max: number, fallback: number): number {
   if (raw === null) return fallback;
   const n = Number(raw);
@@ -48,6 +61,17 @@ function parseClamped(raw: string | null, min: number, max: number, fallback: nu
 
 function parseMode(raw: string | null, fallback: AboutSpeedMode): AboutSpeedMode {
   return SPEED_MODES.some(([m]) => m === raw) ? (raw as AboutSpeedMode) : fallback;
+}
+
+function parseFooterExit(raw: string | null, fallback: AboutFooterExit): AboutFooterExit {
+  return FOOTER_EXITS.some(([m]) => m === raw) ? (raw as AboutFooterExit) : fallback;
+}
+
+function scrollNearFooter() {
+  const stage = document.getElementById("about-road-stage");
+  if (!stage) return;
+  const max = stage.scrollHeight - window.innerHeight;
+  if (max > 0) window.scrollTo({ top: Math.round(max * 0.96), behavior: "instant" as ScrollBehavior });
 }
 
 export default function AboutRoadStudies() {
@@ -82,12 +106,21 @@ export default function AboutRoadStudies() {
     params.get("pan"),
     PAN_MIN,
     PAN_MAX,
-    ABOUT_ROAD_DEFAULTS.curvePan
+    LAB_DEFAULTS.curvePan
   );
+  const footerExit = parseFooterExit(params.get("footer"), LAB_DEFAULTS.footerExit);
 
   const tuning = useMemo<AboutRoadTuning>(
-    () => ({ amplitudeRatio, lengthMultiplier, maxSpeed, responseTime, speedMode, curvePan }),
-    [amplitudeRatio, lengthMultiplier, maxSpeed, responseTime, speedMode, curvePan]
+    () => ({
+      amplitudeRatio,
+      lengthMultiplier,
+      maxSpeed,
+      responseTime,
+      speedMode,
+      curvePan,
+      footerExit,
+    }),
+    [amplitudeRatio, lengthMultiplier, maxSpeed, responseTime, speedMode, curvePan, footerExit]
   );
 
   const update = (next: Partial<AboutRoadTuning>) => {
@@ -97,6 +130,7 @@ export default function AboutRoadStudies() {
     const sm = Number((next.responseTime ?? responseTime).toFixed(2));
     const md = next.speedMode ?? speedMode;
     const pan = Number((next.curvePan ?? curvePan).toFixed(2));
+    const ft = next.footerExit ?? footerExit;
     setParams(
       {
         amp: String(amp),
@@ -105,6 +139,7 @@ export default function AboutRoadStudies() {
         smooth: String(sm),
         mode: md,
         pan: String(pan),
+        footer: ft,
       },
       { replace: true }
     );
@@ -133,19 +168,32 @@ export default function AboutRoadStudies() {
   return (
     <AboutRoadOverride.Provider value={tuning}>
       <Header />
-      <About />
+      <RevealFooterLayout sheet="bg-brand">
+        <About />
+      </RevealFooterLayout>
       <LabPanel
         label="Lab · Đường cong About"
         actions={
-          <button
-            type="button"
-            onClick={() => update(ABOUT_ROAD_DEFAULTS)}
-            title="Về mặc định mới"
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-paper/85 transition-colors hover:bg-white/10"
-          >
-            <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-            Mặc định
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={scrollNearFooter}
+              title="Nhảy tới cuối đường để test reveal footer"
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-paper/85 transition-colors hover:bg-white/10"
+            >
+              Cuối trang
+              <ArrowDown aria-hidden="true" className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => update(LAB_DEFAULTS)}
+              title="Về mặc định mới"
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-paper/85 transition-colors hover:bg-white/10"
+            >
+              <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+              Mặc định
+            </button>
+          </>
         }
       >
         <div className="space-y-3.5">
@@ -302,17 +350,27 @@ export default function AboutRoadStudies() {
             </div>
           </div>
 
+          <div className="border-t border-white/10 pt-3">
+            <LabChoices
+              label="Khi reveal footer"
+              value={footerExit}
+              choices={FOOTER_EXITS}
+              onChange={(nextExit) => update({ footerExit: nextExit })}
+            />
+          </div>
+
           <div className="flex flex-wrap gap-1.5 pt-1">
             <button
               type="button"
-              onClick={() => update(ABOUT_ROAD_DEFAULTS)}
+              onClick={() => update(LAB_DEFAULTS)}
               className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                amplitudeRatio === ABOUT_ROAD_DEFAULTS.amplitudeRatio &&
-                lengthMultiplier === ABOUT_ROAD_DEFAULTS.lengthMultiplier &&
-                maxSpeed === ABOUT_ROAD_DEFAULTS.maxSpeed &&
-                responseTime === ABOUT_ROAD_DEFAULTS.responseTime &&
-                speedMode === ABOUT_ROAD_DEFAULTS.speedMode &&
-                curvePan === ABOUT_ROAD_DEFAULTS.curvePan
+                amplitudeRatio === LAB_DEFAULTS.amplitudeRatio &&
+                lengthMultiplier === LAB_DEFAULTS.lengthMultiplier &&
+                maxSpeed === LAB_DEFAULTS.maxSpeed &&
+                responseTime === LAB_DEFAULTS.responseTime &&
+                speedMode === LAB_DEFAULTS.speedMode &&
+                curvePan === LAB_DEFAULTS.curvePan &&
+                footerExit === LAB_DEFAULTS.footerExit
                   ? "bg-wave text-ink"
                   : "bg-white/10 text-paper/85 hover:bg-white/20"
               }`}
@@ -326,7 +384,8 @@ export default function AboutRoadStudies() {
                 amplitudeRatio === ABOUT_ROAD_LEGACY.amplitudeRatio &&
                 lengthMultiplier === ABOUT_ROAD_LEGACY.lengthMultiplier &&
                 speedMode === ABOUT_ROAD_LEGACY.speedMode &&
-                curvePan === ABOUT_ROAD_LEGACY.curvePan
+                curvePan === ABOUT_ROAD_LEGACY.curvePan &&
+                footerExit === ABOUT_ROAD_LEGACY.footerExit
                   ? "bg-wave text-ink"
                   : "bg-white/10 text-paper/85 hover:bg-white/20"
               }`}
