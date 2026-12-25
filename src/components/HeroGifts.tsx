@@ -54,7 +54,7 @@ function GiftBox({
 }
 
 /**
- * Three decorative Christmas gift boxes flanking the hero deck on desktop.
+ * Three decorative Christmas gift boxes flanking the hero deck across viewports.
  * - Bottom-left: red box with yellow ribbon.
  * - Bottom-right: teal box with white ribbon + smaller yellow box with red ribbon.
  */
@@ -62,29 +62,29 @@ export default function HeroGifts() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-20 hidden overflow-hidden md:block"
+      className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
     >
       {/* Left: Red gift box with yellow ribbon */}
       <GiftBox
         boxColor="#EF233C"
         lidShadowColor="#C81E32"
         ribbonColor="#FACC15"
-        className="absolute bottom-[1.5%] left-[3%] w-[clamp(74px,8.5vw,128px)] -rotate-[8deg] drop-shadow-[0_8px_16px_rgba(0,0,0,0.22)]"
+        className="absolute bottom-[4.25rem] left-1.5 w-11 -rotate-[8deg] drop-shadow-[0_6px_12px_rgba(0,0,0,0.22)] sm:bottom-[4.5rem] sm:left-2.5 sm:w-14 md:bottom-[1.5%] md:left-[3%] md:w-[clamp(74px,8.5vw,128px)] md:drop-shadow-[0_8px_16px_rgba(0,0,0,0.22)]"
       />
 
       {/* Right: Teal gift box with white ribbon + smaller yellow gift box with red ribbon */}
-      <div className="absolute bottom-[1%] right-[1.2%] flex items-end">
+      <div className="absolute bottom-[4.25rem] right-1.5 flex items-end sm:bottom-[4.5rem] sm:right-2.5 md:bottom-[1%] md:right-[1.2%]">
         <GiftBox
           boxColor="#1FD8D5"
           lidShadowColor="#14B8B5"
           ribbonColor="#FFFFFF"
-          className="relative z-10 w-[clamp(72px,8.2vw,124px)] -rotate-[8deg] drop-shadow-[0_8px_16px_rgba(0,0,0,0.2)]"
+          className="relative z-10 w-11 -rotate-[8deg] drop-shadow-[0_6px_12px_rgba(0,0,0,0.2)] sm:w-14 md:w-[clamp(72px,8.2vw,124px)] md:drop-shadow-[0_8px_16px_rgba(0,0,0,0.2)]"
         />
         <GiftBox
           boxColor="#FACC15"
           lidShadowColor="#EAB308"
           ribbonColor="#EF233C"
-          className="relative z-20 -ml-[clamp(22px,2.4vw,36px)] mb-[-2%] w-[clamp(46px,5.2vw,78px)] rotate-[7deg] drop-shadow-[0_6px_12px_rgba(0,0,0,0.22)]"
+          className="relative z-20 -ml-3.5 mb-[-2%] w-7 rotate-[7deg] drop-shadow-[0_4px_10px_rgba(0,0,0,0.22)] sm:-ml-4 sm:w-9 md:-ml-[clamp(22px,2.4vw,36px)] md:w-[clamp(46px,5.2vw,78px)] md:drop-shadow-[0_6px_12px_rgba(0,0,0,0.22)]"
         />
       </div>
     </div>
