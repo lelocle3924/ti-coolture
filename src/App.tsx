@@ -35,6 +35,7 @@ import HomeMapStudies from "./lab/HomeMapStudies";
 import TitleMotionStudies from "./lab/TitleMotionStudies";
 import StoreSpeedStudies from "./lab/StoreSpeedStudies";
 import ShopHeroStudies from "./lab/ShopHeroStudies";
+import AboutRoadStudies from "./lab/AboutRoadStudies";
 import SeasonalSnowfall from "./components/SeasonalSnowfall";
 import FixedChristmasLights from "./components/FixedChristmasLights";
 import Footer from "./components/Footer";
@@ -71,8 +72,15 @@ function SmartScrollRestoration() {
     if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
   }, []);
 
+  const isAboutRoad =
+    location.pathname === "/about" || location.pathname === "/lab/about-road";
+
   // Save scroll position on scroll
   useEffect(() => {
+    if (isAboutRoad) {
+      sessionStorage.removeItem(`scroll-${location.key}`);
+      return;
+    }
     let timeoutId: number;
     const handleScroll = () => {
       clearTimeout(timeoutId);
@@ -85,7 +93,7 @@ function SmartScrollRestoration() {
       window.removeEventListener("scroll", handleScroll);
       clearTimeout(timeoutId);
     };
-  }, [location.key]);
+  }, [location.key, isAboutRoad]);
 
   /* Restore scroll position — and start a new page at its top, but only a new
      page (14/09). Reset on every location change, a switch that rewrites
@@ -94,9 +102,20 @@ function SmartScrollRestoration() {
      own smooth scroll to its grid when paging (goToPage in Products). The
      reset keys on the pathname again, as ScrollToTop did before it. */
   const lastPathname = useRef(location.pathname);
+  const isFirstMount = useRef(true);
   useLayoutEffect(() => {
     const samePage = lastPathname.current === location.pathname;
+    const firstMount = isFirstMount.current;
     lastPathname.current = location.pathname;
+    isFirstMount.current = false;
+
+    if (isAboutRoad) {
+      if (firstMount || !samePage) {
+        window.scrollTo(0, 0);
+      }
+      return;
+    }
+
     if (navType === "POP") {
       const saved = sessionStorage.getItem(`scroll-${location.key}`);
       if (saved) {
@@ -435,6 +454,7 @@ const router = createBrowserRouter([
       },
       { path: "lab/store-speed", element: <StoreSpeedStudies /> },
       { path: "lab/shop-hero", element: <ShopHeroStudies /> },
+      { path: "lab/about-road", element: <AboutRoadStudies /> },
 
       /* Renamed 26/08. Kept as redirects so anything already shared or
          bookmarked still lands, rather than bouncing to the homepage. */

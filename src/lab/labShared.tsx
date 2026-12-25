@@ -147,6 +147,7 @@ export function LabPanel({
   return (
     <div
       role="region"
+      data-lab-panel=""
       aria-label={`Công tắc thử nghiệm · ${label}`}
       className="fixed bottom-4 left-4 z-[65] flex max-h-[calc(100dvh-2rem)] w-[min(22rem,calc(100vw-2rem))] flex-col rounded-[1.25rem] bg-ink/85 p-4 text-paper shadow-[0_24px_48px_-24px_rgba(18,8,31,0.9)] ring-1 ring-white/10 backdrop-blur-md"
     >

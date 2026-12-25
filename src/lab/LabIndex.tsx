@@ -86,6 +86,13 @@ const STUDIES = [
     body: "Thử nghiệm port các element thương hiệu từ Hero homepage (mảng trắng + curve đè lên bên trái, sóng động hero wave, con mắt chớp top-right) và thử nền đen (#000000) tăng tương phản.",
     meta: "2 công tắc · motif + theme · /stores",
   },
+  {
+    to: "/lab/about-road",
+    n: "11",
+    title: "Trang About — Tinh chỉnh đường cong, lệch khung hình & tốc độ cuộn",
+    body: "Chỉnh biên độ cong, độ dài đường đi, độ lệch khung hình khi vào khúc cua, tốc độ tối đa khi kéo nhanh và độ mượt quán tính ngay trên trang /about thật.",
+    meta: "5 slider + 3 chế độ · /about",
+  },
 ];
 
 export default function LabIndex() {

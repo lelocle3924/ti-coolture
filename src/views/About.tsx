@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { RibbonLoop } from "../components/BrandShapes";
@@ -37,15 +45,71 @@ import "../home/home.css";
 
 /* ── the road ──────────────────────────────────────────────────────────── */
 
+export type AboutSpeedMode = "wheel-clamp" | "camera-cap" | "off";
+
+export interface AboutRoadTuning {
+  /** Horizontal swing as a fraction of world width (was 0.30). */
+  amplitudeRatio: number;
+  /** Road vertical length as a multiple of viewport height (was 6). */
+  lengthMultiplier: number;
+  /** Maximum travel speed along the road in progress/sec (e.g. 0.16 = 16%/s). */
+  maxSpeed: number;
+  /** Critically-damped spring response time in seconds (was 0.5). */
+  responseTime: number;
+  /** How fast scrolling is controlled: clamp wheel + cap camera, cap camera only, or legacy off. */
+  speedMode: AboutSpeedMode;
+  /**
+   * Horizontal camera frame shift at curve bends as a fraction of viewport width.
+   * Positive: frame shifts toward the bend direction (left bend → frame shifts left).
+   * Negative: frame shifts opposite to the bend direction (left bend → frame shifts right).
+   * Zero: sleigh stays centered.
+   */
+  curvePan: number;
+}
+
+/** Exact 3.5 sine cycles = 7 clean alternating bends, finishing centered. */
+export const ABOUT_ROAD_CYCLES = 3.5;
+
+/** Base scroll height (vh) at lengthMultiplier = 6. */
+export const ABOUT_BASE_SCROLL_VH = 522;
+
+/** Original curve & uncapped spring before the 25/12 pass. */
+export const ABOUT_ROAD_LEGACY: AboutRoadTuning = {
+  amplitudeRatio: 0.3,
+  lengthMultiplier: 6,
+  maxSpeed: 0.5,
+  responseTime: 0.5,
+  speedMode: "off",
+  curvePan: 0,
+};
+
+/** Default curve & controlled scroll pace on /about (locked 25/12). */
+export const ABOUT_ROAD_DEFAULTS: AboutRoadTuning = {
+  amplitudeRatio: 0.08,
+  lengthMultiplier: 8,
+  maxSpeed: 0.27,
+  responseTime: 0.8,
+  speedMode: "wheel-clamp",
+  curvePan: 0.2,
+};
+
+/** Null on the site; populated only by /lab/about-road for live slider tuning. */
+export const AboutRoadOverride = createContext<AboutRoadTuning | null>(null);
+
 /**
  * A descending wave, sampled and then smoothed through the midpoints so the
  * curve has no corners. Generated rather than hand-drawn so the amplitude can
  * follow the viewport instead of fighting it.
  */
-function buildRoad(width: number, height: number, cycles: number): string {
+function buildRoad(
+  width: number,
+  height: number,
+  cycles: number,
+  amplitudeRatio: number
+): string {
   const cx = width / 2;
-  const amplitude = width * 0.3;
-  const steps = Math.max(24, cycles * 12);
+  const amplitude = width * amplitudeRatio;
+  const steps = Math.max(24, Math.ceil(cycles * 16));
 
   const pts = Array.from({ length: steps + 1 }, (_, i) => {
     const t = i / steps;
@@ -69,18 +133,26 @@ function buildRoad(width: number, height: number, cycles: number): string {
 
 /* ── what is pinned to the road ────────────────────────────────────────── */
 
+interface BendStopData {
+  index: number;
+  at: number;
+  label: string;
+  title: string;
+  body: string;
+}
+
 interface Stop {
   /** Position along the road, 0 → 1. */
   at: number;
-  kind: "chapter" | "passage" | "end";
-  payload?: unknown;
+  kind: "bend" | "end";
+  payload?: BendStopData;
 }
 
 interface Placed extends Stop {
   x: number;
   y: number;
-  /** Which side of the road the card hangs off. */
-  side: 1 | -1;
+  /** +1 when the bend crests right of centre, -1 when it crests left. */
+  bendSign: 1 | -1;
 }
 
 function getRoadHeading(path: SVGPathElement, distance: number, length: number, reverse: boolean) {
@@ -91,24 +163,66 @@ function getRoadHeading(path: SVGPathElement, distance: number, length: number, 
   return tangent + (reverse ? 180 : 0);
 }
 
-/** ⚠ PLACEHOLDER — chapter headings the team will rewrite. */
-const CHAPTERS = [
-  { at: 0.015, label: "MỞ ĐẦU", title: "Tụi mình là ai" },
-  { at: 0.24, label: "VÌ SAO", title: "Tí bắt đầu từ đâu" },
-  { at: 0.48, label: "CÁCH LÀM", title: "Tí chọn shop thế nào" },
-  { at: 0.72, label: "NGUYÊN TẮC", title: "Tí không bán hàng" },
-];
-
-/** ⚠ PLACEHOLDER — one passage per chapter, marked so nobody ships them. */
-const PASSAGES: Array<{ at: number; note: string }> = [
-  { at: 0.1, note: "Đoạn mở đầu — team viết sau." },
-  { at: 0.34, note: "Câu chuyện bắt đầu — team viết sau." },
-  { at: 0.58, note: "Tiêu chí tuyển chọn — team viết sau." },
-  { at: 0.82, note: "Cam kết không giao dịch — team viết sau." },
+/**
+ * ⚠ PLACEHOLDER — 7 alternating bend stories using Genesis 1:1–1:7 until final copy is ready.
+ * For 3.5 sine cycles, the 7 curve peaks sit at exact arc-length fractions (2k + 1) / 14.
+ */
+const BEND_STOPS: BendStopData[] = [
+  {
+    index: 1,
+    at: 1 / (4 * ABOUT_ROAD_CYCLES),
+    label: "KHÚC CUA 01",
+    title: "1. Genesis 1:1",
+    body: "In the beginning God created the heaven and the earth.",
+  },
+  {
+    index: 2,
+    at: 3 / (4 * ABOUT_ROAD_CYCLES),
+    label: "KHÚC CUA 02",
+    title: "2. Genesis 1:2",
+    body: "And the earth was without form, and void; and darkness was upon the face of the deep. And the Spirit of God moved upon the face of the waters.",
+  },
+  {
+    index: 3,
+    at: 5 / (4 * ABOUT_ROAD_CYCLES),
+    label: "KHÚC CUA 03",
+    title: "3. Genesis 1:3",
+    body: "And God said, Let there be light: and there was light.",
+  },
+  {
+    index: 4,
+    at: 7 / (4 * ABOUT_ROAD_CYCLES),
+    label: "KHÚC CUA 04",
+    title: "4. Genesis 1:4",
+    body: "And God saw the light, that it was good: and God divided the light from the darkness.",
+  },
+  {
+    index: 5,
+    at: 9 / (4 * ABOUT_ROAD_CYCLES),
+    label: "KHÚC CUA 05",
+    title: "5. Genesis 1:5",
+    body: "And God called the light Day, and the darkness he called Night. And the evening and the morning were the first day.",
+  },
+  {
+    index: 6,
+    at: 11 / (4 * ABOUT_ROAD_CYCLES),
+    label: "KHÚC CUA 06",
+    title: "6. Genesis 1:6",
+    body: "And God said, Let there be a firmament in the midst of the waters, and let it divide the waters from the waters.",
+  },
+  {
+    index: 7,
+    at: 13 / (4 * ABOUT_ROAD_CYCLES),
+    label: "KHÚC CUA 07",
+    title: "7. Genesis 1:7",
+    body: "And God made the firmament, and divided the waters which were under the firmament from the waters which were above the firmament: and it was so.",
+  },
 ];
 
 export default function About() {
   const reduced = useReducedMotion();
+  const roadOverride = useContext(AboutRoadOverride);
+  const roadTuning = roadOverride ?? ABOUT_ROAD_DEFAULTS;
 
   const pathRef = useRef<SVGPathElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -121,6 +235,10 @@ export default function About() {
   const [roadAngle, setRoadAngle] = useState(90);
   const [footerRevealProgress, setFooterRevealProgress] = useState(0);
   const cameraTarget = useRef(0);
+  const cameraProgressRef = useRef(0);
+  const roadAngleRef = useRef(90);
+  const tuningRef = useRef(roadTuning);
+  tuningRef.current = roadTuning;
   const pageRef = useRef<HTMLDivElement>(null);
   const travelDirection = useRef<1 | -1>(1);
   const previousProgress = useRef(0);
@@ -128,10 +246,19 @@ export default function About() {
 
   /* world is a tall canvas; the viewport is a window onto it */
   const world = useMemo(
-    () => ({ w: Math.max(720, size.w * 1.9), h: Math.max(3600, size.h * 6) }),
-    [size]
+    () => ({
+      w: Math.max(720, size.w * 1.9),
+      h: Math.max(
+        Math.round(roadTuning.lengthMultiplier * 600),
+        Math.round(size.h * roadTuning.lengthMultiplier)
+      ),
+    }),
+    [size, roadTuning.lengthMultiplier]
   );
-  const road = useMemo(() => buildRoad(world.w, world.h, 3.4), [world]);
+  const road = useMemo(
+    () => buildRoad(world.w, world.h, ABOUT_ROAD_CYCLES, roadTuning.amplitudeRatio),
+    [world, roadTuning.amplitudeRatio]
+  );
 
   useEffect(() => {
     const measure = () => setSize({ w: window.innerWidth, h: window.innerHeight });
@@ -166,12 +293,10 @@ export default function About() {
   }, []);
 
   const stops = useMemo<Stop[]>(
-    () =>
-      [
-        ...CHAPTERS.map((c) => ({ at: c.at, kind: "chapter" as const, payload: c })),
-        ...PASSAGES.map((p) => ({ at: p.at, kind: "passage" as const, payload: p })),
-        { at: 0.965, kind: "end" as const },
-      ].sort((a, b) => a.at - b.at),
+    () => [
+      ...BEND_STOPS.map((b) => ({ at: b.at, kind: "bend" as const, payload: b })),
+      { at: 0.995, kind: "end" as const },
+    ],
     []
   );
 
@@ -191,15 +316,31 @@ export default function About() {
     setPlaced(
       stops.map((s) => {
         const pt = path.getPointAtLength(s.at * total);
-        /* Hang the card on whichever side of the road has room. Alternating
-           blindly pushed cards off-screen wherever the wave had already swung
-           that way; the camera centres on the road, so the safe side is always
-           the one back toward the middle of the world. */
-        const side: 1 | -1 = pt.x > world.w / 2 ? -1 : 1;
-        return { ...s, x: pt.x, y: pt.y, side };
+        const bendSign: 1 | -1 = pt.x >= world.w / 2 ? 1 : -1;
+        return { ...s, x: pt.x, y: pt.y, bendSign };
       })
     );
   }, [stops, road, world]);
+
+  const lengthScale = roadTuning.lengthMultiplier / ABOUT_ROAD_LEGACY.lengthMultiplier;
+  const scrollerHeightVh = Math.max(
+    Math.round(420 * lengthScale),
+    Math.round(ABOUT_BASE_SCROLL_VH * lengthScale)
+  );
+
+  /* Always begin at the top of the road on initial load / reload so neither
+     browser scroll restoration nor history POP jumps the sleigh mid-journey. */
+  useLayoutEffect(() => {
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    window.scrollTo(0, 0);
+    cameraTarget.current = 0;
+    cameraProgressRef.current = 0;
+    previousProgress.current = 0;
+    setProgress(0);
+    setCameraProgress(0);
+  }, []);
 
   /* ── travel: scroll drives a target, a spring follows it ─────────────── */
   useEffect(() => {
@@ -226,23 +367,80 @@ export default function About() {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
     };
-  }, []);
+  }, [scrollerHeightVh]);
+
+  /* Clamp aggressive wheel flicks so the target stays within a short lead
+     buffer ahead of the camera — scrolling fast cruises smoothly at maxSpeed
+     and releasing the wheel settles right where the reader stopped. */
+  useEffect(() => {
+    if (reduced || roadTuning.speedMode !== "wheel-clamp") return;
+
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return;
+      const targetEl = e.target as HTMLElement | null;
+      if (targetEl?.closest("[data-lab-panel]")) return;
+
+      const el = scrollerRef.current;
+      if (!el) return;
+      const max = el.scrollHeight - window.innerHeight;
+      if (max <= 0) return;
+
+      const dy =
+        e.deltaMode === 1
+          ? e.deltaY * 32
+          : e.deltaMode === 2
+          ? e.deltaY * window.innerHeight
+          : e.deltaY;
+      if (dy === 0) return;
+
+      if (dy > 0 && window.scrollY >= max - 1 && cameraProgressRef.current >= 0.985) return;
+      if (dy < 0 && window.scrollY <= 0) return;
+      if (window.scrollY > max + 2) return;
+
+      e.preventDefault();
+
+      const { maxSpeed, responseTime } = tuningRef.current;
+      const maxStepPx = Math.max(18, max * maxSpeed * 0.14);
+      const clampedDy = Math.max(-maxStepPx, Math.min(maxStepPx, dy));
+      const leadPx = max * maxSpeed * Math.min(0.65, Math.max(0.25, responseTime * 0.55));
+      const camY = cameraProgressRef.current * max;
+
+      const rawNextY = window.scrollY + clampedDy;
+      const nextY = Math.max(
+        0,
+        Math.min(max, Math.max(camY - leadPx, Math.min(camY + leadPx, rawNextY)))
+      );
+
+      window.scrollTo(0, nextY);
+      const next = Math.min(1, Math.max(0, nextY / max));
+      if (Math.abs(next - previousProgress.current) > 0.00005) {
+        travelDirection.current = next > previousProgress.current ? 1 : -1;
+        previousProgress.current = next;
+      }
+      cameraTarget.current = next;
+      setProgress(next);
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    return () => window.removeEventListener("wheel", onWheel);
+  }, [reduced, roadTuning.speedMode]);
 
   /* Follow distance along the path, not separate X/Y coordinates. This keeps
      the camera on the road even when a fast scroll sends it through a bend. */
   useEffect(() => {
     const path = pathRef.current;
     if (reduced) {
+      cameraProgressRef.current = cameraTarget.current;
       setCameraProgress(cameraTarget.current);
       if (path && roadLength) {
-        setRoadAngle(
-          getRoadHeading(
-            path,
-            cameraTarget.current * roadLength,
-            roadLength,
-            travelDirection.current < 0 || cameraTarget.current >= 0.9995
-          )
+        const nextAngle = getRoadHeading(
+          path,
+          cameraTarget.current * roadLength,
+          roadLength,
+          travelDirection.current < 0 || cameraTarget.current >= 0.9995
         );
+        roadAngleRef.current = nextAngle;
+        setRoadAngle(nextAngle);
       }
       return;
     }
@@ -250,25 +448,35 @@ export default function About() {
     const length = path.getTotalLength();
     let frame = 0;
     let velocity = 0;
-    let position = cameraProgress;
-    let heading = roadAngle;
+    let position = cameraProgressRef.current;
+    let heading = roadAngleRef.current;
     let last = performance.now();
-    const omega = (2 * Math.PI) / 0.5;
 
     const tick = (now: number) => {
       const dt = Math.min(0.032, (now - last) / 1000);
       last = now;
+      const { maxSpeed, responseTime, speedMode } = tuningRef.current;
+      const omega = (2 * Math.PI) / Math.max(0.2, responseTime);
       const acceleration =
         -2 * omega * velocity - omega * omega * (position - cameraTarget.current);
       velocity += acceleration * dt;
+      if (speedMode !== "off" && maxSpeed > 0) {
+        velocity = Math.max(-maxSpeed, Math.min(maxSpeed, velocity));
+      }
       position = Math.min(1, Math.max(0, position + velocity * dt));
+      if (Math.abs(velocity) > 0.0005) {
+        travelDirection.current = velocity > 0 ? 1 : -1;
+      }
       const desiredHeading = getRoadHeading(
         path,
         position * length,
         length,
         travelDirection.current < 0 || position >= 0.9995
       );
-      heading += (desiredHeading - heading) * (1 - Math.exp(-8 * dt));
+      const angleDelta = ((((desiredHeading - heading) % 360) + 540) % 360) - 180;
+      heading += angleDelta * (1 - Math.exp(-8 * dt));
+      cameraProgressRef.current = position;
+      roadAngleRef.current = heading;
       setCameraProgress(position);
       setRoadAngle(heading);
       frame = requestAnimationFrame(tick);
@@ -279,24 +487,26 @@ export default function About() {
 
   useEffect(() => {
     if (!reduced) return;
+    cameraProgressRef.current = progress;
     setCameraProgress(progress);
     const path = pathRef.current;
     if (path && roadLength) {
-      setRoadAngle(
-        getRoadHeading(
-          path,
-          progress * roadLength,
-          roadLength,
-          travelDirection.current < 0 || progress >= 0.9995
-        )
+      const nextAngle = getRoadHeading(
+        path,
+        progress * roadLength,
+        roadLength,
+        travelDirection.current < 0 || progress >= 0.9995
       );
+      roadAngleRef.current = nextAngle;
+      setRoadAngle(nextAngle);
     }
   }, [progress, reduced, roadLength]);
 
   const camera = useMemo(() => {
     const path = pathRef.current;
     if (!path || !roadLength) return { x: 0, y: 0 };
-    const point = path.getPointAtLength(cameraProgress * roadLength);
+    const len = path.getTotalLength() || roadLength;
+    const point = path.getPointAtLength(cameraProgress * len);
     return { x: point.x, y: point.y };
   }, [cameraProgress, roadLength, road]);
 
@@ -307,12 +517,21 @@ export default function About() {
   const narrow = size.w < 768;
 
   /* the viewfinder sits a little above centre, so what is ahead has room */
-  const anchorX = size.w / 2;
+  const roadAmplitude = world.w * roadTuning.amplitudeRatio;
+  const bend =
+    roadAmplitude > 1
+      ? Math.max(-1, Math.min(1, (camera.x - world.w / 2) / roadAmplitude))
+      : 0;
+  /* Positive curvePan shifts the camera frame toward the bend direction
+     (left bend -> bend < 0 -> frameOffsetX < 0 -> frame moves left). */
+  const frameOffsetX = bend * size.w * roadTuning.curvePan;
+  const frameCenterX = camera.x + frameOffsetX;
+  const anchorX = size.w / 2 - frameOffsetX;
   const anchorY = size.h * (narrow ? 0.32 : 0.52);
   const drawn = cameraProgress * roadLength;
 
-  const activeChapter =
-    [...CHAPTERS].reverse().find((c) => progress >= c.at - 0.02) ?? CHAPTERS[0];
+  const activeBend =
+    [...BEND_STOPS].reverse().find((b) => cameraProgress >= b.at - 0.05) ?? BEND_STOPS[0];
   const journeyOpacity = 1 - footerRevealProgress;
 
   return (
@@ -322,7 +541,7 @@ export default function About() {
       style={{ fontFamily: "var(--font-sans)" }}
     >
       {/* the scroller only exists to give the journey a length */}
-      <div ref={scrollerRef} style={{ height: `${Math.max(420, stops.length * 58)}vh` }} />
+      <div ref={scrollerRef} style={{ height: `${scrollerHeightVh}vh` }} />
 
       {/* ── the viewfinder ─────────────────────────────────────────────── */}
       <div
@@ -379,9 +598,9 @@ export default function About() {
             />
           )}
 
-          {/* the knots — the ribbon marks each chapter */}
+          {/* the knots — the ribbon marks each bend */}
           {placed
-            .filter((s) => s.kind === "chapter")
+            .filter((s) => s.kind === "bend")
             .map((s, i) => (
               <RibbonLoop
                 key={`knot-${i}`}
@@ -391,7 +610,7 @@ export default function About() {
                   top: s.y,
                   width: "clamp(7rem, 12vw, 13rem)",
                   opacity: 0.3,
-                  transform: `translate(${s.side > 0 ? "-118%" : "18%"}, -62%) rotate(${i * 24}deg)`,
+                  transform: `translate(${s.bendSign > 0 ? "-118%" : "18%"}, -62%) rotate(${i * 24}deg)`,
                 }}
                 ribbon="var(--color-wave)"
                 dot="var(--color-paper)"
@@ -400,58 +619,57 @@ export default function About() {
 
           {/* ── the stops ───────────────────────────────────────────────── */}
           {placed.map((s, i) => {
-            const near = Math.abs(s.at - progress);
-            const shown = near < 0.085;
-            const t = Math.max(0, 1 - near / 0.085);
-            /* Every card rides the camera's own column rather than its stop's
-               point on the road. The wave swings wider than the viewport at
-               every width — not just on a phone — so a stop whose x sits out
-               near the crest put its card half off the edge, which is what was
-               happening to the chapter headings. Pinning x to the camera keeps
-               every visible card on screen; the side offset below still throws
-               it left or right, and the road still carries it vertically. */
+            const fadeWindow = s.kind === "end" ? 0.055 : 0.068;
+            const near = Math.abs(s.at - cameraProgress);
+            const shown = near < fadeWindow;
+            const t = Math.max(0, 1 - near / fadeWindow);
+
+            /* Place each bend's copy inside the wide open canvas opposite the
+               shifted sleigh: odd bends put the sleigh on the left (open right),
+               even bends put the sleigh on the right (open left) when curvePan >= 0. */
+            const openSide: 1 | -1 =
+              s.kind === "end"
+                ? 1
+                : roadTuning.curvePan < 0
+                ? (-s.bendSign as 1 | -1)
+                : s.bendSign;
+
+            const viewportLeftWorld = frameCenterX - size.w / 2;
+            const gutter = Math.max(100, size.w * 0.08);
+            const edgePad = Math.max(32, size.w * 0.06);
+            const zoneLeft = openSide > 0 ? anchorX + gutter : edgePad;
+            const zoneRight = openSide > 0 ? size.w - edgePad : anchorX - gutter;
+            const availableW = Math.max(240, zoneRight - zoneLeft);
+            const desktopCardW = Math.min(availableW, 600);
+            const zoneCenterScreenX = (zoneLeft + zoneRight) / 2;
+            const cardX = narrow ? frameCenterX : viewportLeftWorld + zoneCenterScreenX;
+
             const style = {
-              left: camera.x,
+              left: cardX,
               top: s.y,
+              width: narrow ? "min(84vw, 30rem)" : `${Math.round(desktopCardW)}px`,
               opacity: reduced ? 1 : t,
-              transform: `translate(calc(-50% + ${narrow ? 0 : s.side * 17}vw), calc(-50% + ${
-                narrow ? 16 : 0
-              }vh + ${(1 - t) * 26}px))`,
-              transition: reduced ? "none" : "opacity 260ms linear",
+              transform: `translate(-50%, calc(-50% + ${narrow ? 18 : 0}vh + ${(1 - t) * 26}px))`,
+              transition: reduced ? "none" : "opacity 220ms linear",
             } as const;
 
-            if (s.kind === "chapter") {
-              const c = s.payload as (typeof CHAPTERS)[number];
+            if (s.kind === "bend" && s.payload) {
+              const b = s.payload;
               return (
-                <div key={`c-${i}`} className="absolute z-[2] w-[min(78vw,34rem)]" style={style}>
-                  <p className="text-[11px] tracking-[0.28em] text-wave">{c.label}</p>
-                  <h2 className="display mt-3 text-[clamp(1.9rem,5.2vw,4.25rem)] normal-case leading-[1.02]">
-                    {c.title}
+                <div key={`b-${i}`} className="absolute z-[2]" style={style}>
+                  <p className="text-[11px] tracking-[0.28em] text-wave">{b.label}</p>
+                  <h2 className="display mt-3 text-[clamp(2rem,4.8vw,3.75rem)] normal-case leading-[1.06]">
+                    {b.title}
                   </h2>
-                </div>
-              );
-            }
-
-            if (s.kind === "passage") {
-              const p = s.payload as (typeof PASSAGES)[number];
-              return (
-                <div key={`p-${i}`} className="absolute z-[2] w-[min(74vw,30rem)]" style={style}>
-                  {/* The empty measure is the point: it shows the team exactly
-                      how much room the copy has on the road before it is
-                      written, rather than pretending with filler prose. */}
-                  <div className="border-l-2 border-wave/50 pl-5">
-                    <p className="text-[11px] tracking-[0.22em] text-wave/80">CHỜ NỘI DUNG</p>
-                    <p className="mt-3 text-lg leading-relaxed text-white/70">{p.note}</p>
-                    <p className="mt-4 text-[11px] leading-relaxed text-white/35">
-                      Khoảng 60–90 từ vừa khung này.
-                    </p>
-                  </div>
+                  <p className="mt-5 max-w-[46ch] text-base leading-relaxed text-paper/85 md:text-xl md:leading-relaxed">
+                    {b.body}
+                  </p>
                 </div>
               );
             }
 
             return (
-              <div key={`e-${i}`} className="absolute z-[2] w-[min(78vw,30rem)]" style={style}>
+              <div key={`e-${i}`} className="absolute z-[2]" style={style}>
                 <h2 className="display text-[clamp(1.8rem,4.4vw,3rem)] normal-case leading-[1.05]">
                   Bạn làm đồ đẹp? Kể Tí nghe
                 </h2>
@@ -486,9 +704,9 @@ export default function About() {
             className="pointer-events-none fixed right-5 top-28 z-20 text-right md:right-8 md:top-28"
             style={{ opacity: journeyOpacity }}
           >
-            <p className="text-[11px] tracking-[0.28em] text-wave">{activeChapter.label}</p>
+            <p className="text-[11px] tracking-[0.28em] text-wave">{activeBend.label}</p>
             <p className="mt-1 text-[11px] tabular-nums tracking-[0.2em] text-white/55">
-              {String(Math.round(progress * 100)).padStart(3, "0")} / 100
+              {String(Math.round(cameraProgress * 100)).padStart(3, "0")} / 100
             </p>
           </div>
 
@@ -500,7 +718,7 @@ export default function About() {
             <div className="relative h-px w-full bg-white/20">
               <span
                 className="absolute inset-y-0 left-0 bg-wave"
-                style={{ width: `${progress * 100}%` }}
+                style={{ width: `${cameraProgress * 100}%` }}
               />
             </div>
           </div>
