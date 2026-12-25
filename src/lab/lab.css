@@ -44,9 +44,109 @@
   .ti-search-scrim,
   .ti-search-drop,
   .ti-search-hit,
-  .lab-pin-drop {
+  .lab-pin-drop,
+  .lab-liquid-wave-track,
+  .lab-liquid-boat {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+}
+
+/* ── liquid fill loader study (/lab/loading-liquid) ───────────────────────
+   3D layered liquid inside a circular porthole: back wave + main purple body
+   behind the boat, buoyant rocking boat in the middle, and foreground 3D
+   wavelets lapping in front of the hull. Clipped by overflow:hidden so at 100%
+   the rising water pushes the boat cleanly out behind the white background. */
+
+.lab-liquid-overlay {
+  transition: opacity 620ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.lab-liquid-overlay[data-stage="revealing"],
+.lab-liquid-overlay[data-stage="done"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lab-liquid-circle {
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--color-paper);
+  isolation: isolate;
+  transform: scale(1);
+  will-change: transform;
+}
+
+.lab-liquid-overlay[data-stage="expanding"] .lab-liquid-circle,
+.lab-liquid-overlay[data-stage="revealing"] .lab-liquid-circle,
+.lab-liquid-overlay[data-stage="done"] .lab-liquid-circle {
+  transition: transform 780ms cubic-bezier(0.42, 0, 0.2, 1);
+  transform: scale(var(--liquid-expand-scale, 8));
+}
+
+.lab-liquid-meta {
+  transition: opacity 280ms ease-out;
+}
+
+.lab-liquid-overlay[data-stage="expanding"] .lab-liquid-meta,
+.lab-liquid-overlay[data-stage="revealing"] .lab-liquid-meta,
+.lab-liquid-overlay[data-stage="done"] .lab-liquid-meta {
+  opacity: 0;
+}
+
+.lab-liquid-wave-track {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 200%;
+  height: 100%;
+  will-change: transform;
+}
+
+.lab-liquid-wave-track--back {
+  animation: lab-liquid-flow-left var(--liquid-back-dur, 4.2s) linear infinite;
+}
+
+.lab-liquid-wave-track--main {
+  animation: lab-liquid-flow-right var(--liquid-main-dur, 3.1s) linear infinite;
+}
+
+.lab-liquid-wave-track--front {
+  animation: lab-liquid-flow-left var(--liquid-front-dur, 2.5s) linear infinite;
+}
+
+.lab-liquid-boat {
+  transform-origin: 50% 78%;
+  animation: lab-liquid-boat-rock var(--liquid-rock-dur, 2.5s) ease-in-out infinite;
+  filter: drop-shadow(0 6px 12px rgb(18 8 31 / 14%));
+  will-change: transform;
+}
+
+@keyframes lab-liquid-flow-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes lab-liquid-flow-right {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes lab-liquid-boat-rock {
+  0%,
+  100% {
+    transform: translate3d(-1.5%, 2px, 0) rotate(calc(-1 * var(--liquid-rock-deg, 4.5deg)));
+  }
+  50% {
+    transform: translate3d(1.5%, -3px, 0) rotate(var(--liquid-rock-deg, 4.5deg));
   }
 }

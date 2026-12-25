@@ -93,6 +93,13 @@ const STUDIES = [
     body: "Chỉnh biên độ cong, độ dài đường đi, độ lệch khung hình khi vào khúc cua, tốc độ tối đa khi kéo nhanh và độ mượt quán tính ngay trên trang /about thật.",
     meta: "5 slider + 3 chế độ · /about",
   },
+  {
+    to: "/lab/loading-liquid",
+    n: "12",
+    title: "Loading screen — Liquid Fill màu tím trên nền trắng",
+    body: "Hình tròn đầy dần bằng sóng liquid màu tím thương hiệu (pure CSS 2 lớp sóng xoay), con thuyền đặt ở forefront trên nền trắng đơn giản.",
+    meta: "Pure CSS liquid · loading screen",
+  },
 ];
 
 export default function LabIndex() {

@@ -36,6 +36,7 @@ import TitleMotionStudies from "./lab/TitleMotionStudies";
 import StoreSpeedStudies from "./lab/StoreSpeedStudies";
 import ShopHeroStudies from "./lab/ShopHeroStudies";
 import AboutRoadStudies from "./lab/AboutRoadStudies";
+import LiquidLoadingStudies from "./lab/LiquidLoadingStudies";
 import SeasonalSnowfall from "./components/SeasonalSnowfall";
 import FixedChristmasLights from "./components/FixedChristmasLights";
 import Footer from "./components/Footer";
@@ -347,39 +348,47 @@ function RedirectRoute({ to }: { to: string }) {
  * move inside the route element because both read useLocation.
  */
 function Root() {
-  const [loaderPhase, setLoaderPhase] = useState<"loading" | "leaving" | "done">("loading");
+  const [loaderPhase, setLoaderPhase] = useState<"loading" | "expanding" | "revealing" | "done">("loading");
   const [loaderProgress, setLoaderProgress] = useState(0);
 
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const loadingDuration = reducedMotion ? 0 : 1500;
-    const exitDuration = reducedMotion ? 0 : 420;
-    let frame = 0;
-
     if (reducedMotion) {
       setLoaderProgress(100);
-    } else {
-      const startedAt = performance.now();
-      const updateProgress = (now: number) => {
-        const progress = Math.min(100, Math.floor(((now - startedAt) / loadingDuration) * 100));
-        setLoaderProgress(progress);
-        if (progress < 100) frame = window.requestAnimationFrame(updateProgress);
-      };
-      frame = window.requestAnimationFrame(updateProgress);
+      setLoaderPhase("done");
+      return;
     }
 
-    const leaveTimer = window.setTimeout(() => {
+    const loadingDuration = 1500;
+    const expandLeadDuration = 580;
+    const revealDuration = 620;
+    let frame = 0;
+
+    const startedAt = performance.now();
+    const updateProgress = (now: number) => {
+      const t = Math.min(1, (now - startedAt) / loadingDuration);
+      const eased = 1 - Math.pow(1 - t, 1.45);
+      setLoaderProgress(eased * 100);
+      if (t < 1) frame = window.requestAnimationFrame(updateProgress);
+    };
+    frame = window.requestAnimationFrame(updateProgress);
+
+    const expandTimer = window.setTimeout(() => {
       setLoaderProgress(100);
-      setLoaderPhase("leaving");
+      setLoaderPhase("expanding");
     }, loadingDuration);
+    const revealTimer = window.setTimeout(() => {
+      setLoaderPhase("revealing");
+    }, loadingDuration + expandLeadDuration);
     const doneTimer = window.setTimeout(
       () => setLoaderPhase("done"),
-      loadingDuration + exitDuration
+      loadingDuration + expandLeadDuration + revealDuration
     );
 
     return () => {
       window.cancelAnimationFrame(frame);
-      window.clearTimeout(leaveTimer);
+      window.clearTimeout(expandTimer);
+      window.clearTimeout(revealTimer);
       window.clearTimeout(doneTimer);
     };
   }, []);
@@ -457,6 +466,7 @@ const router = createBrowserRouter([
       { path: "lab/store-speed", element: <StoreSpeedStudies /> },
       { path: "lab/shop-hero", element: <ShopHeroStudies /> },
       { path: "lab/about-road", element: <AboutRoadStudies /> },
+      { path: "lab/loading-liquid", element: <LiquidLoadingStudies /> },
 
       /* Renamed 26/08. Kept as redirects so anything already shared or
          bookmarked still lands, rather than bouncing to the homepage. */
