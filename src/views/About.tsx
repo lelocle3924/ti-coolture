@@ -10,8 +10,6 @@ import {
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { RibbonLoop } from "../components/BrandShapes";
-import ChristmasSleigh from "../components/ChristmasSleigh";
-import { isSnowSeason } from "../components/SeasonalSnowfall";
 import { useReducedMotion } from "../lib/useAutoHideChrome";
 import "../home/home.css";
 
@@ -250,7 +248,6 @@ export default function About() {
   const pageRef = useRef<HTMLDivElement>(null);
   const travelDirection = useRef<1 | -1>(1);
   const previousProgress = useRef(0);
-  const snowSeason = isSnowSeason();
 
   /* world is a tall canvas; the viewport is a window onto it */
   const world = useMemo(
@@ -596,7 +593,7 @@ export default function About() {
             <path
               d={road}
               fill="none"
-              stroke={snowSeason ? "var(--color-paper)" : "var(--color-wave)"}
+              stroke="var(--color-wave)"
               strokeWidth="6"
               strokeLinecap="round"
               style={{
@@ -605,14 +602,6 @@ export default function About() {
               }}
             />
           </svg>
-
-          {snowSeason && (
-            <ChristmasSleigh
-              angle={roadAngle}
-              left={camera.x}
-              top={camera.y}
-            />
-          )}
 
           {/* the knots — the ribbon marks each bend */}
           {placed
@@ -705,13 +694,11 @@ export default function About() {
           })}
         </div>
 
-        {!snowSeason && (
-          <span
-            aria-hidden="true"
-            className="absolute h-4 w-4 rounded-full bg-paper ring-4 ring-wave"
-            style={{ left: anchorX, top: anchorY, transform: "translate(-50%, -50%)" }}
-          />
-        )}
+        <span
+          aria-hidden="true"
+          className="absolute h-4 w-4 rounded-full bg-paper ring-4 ring-wave"
+          style={{ left: anchorX, top: anchorY, transform: "translate(-50%, -50%)" }}
+        />
 
         {pullWithCurtain && (
           <div className="pointer-events-none absolute right-5 top-28 z-20 text-right md:right-8 md:top-28">

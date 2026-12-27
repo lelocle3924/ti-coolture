@@ -109,14 +109,17 @@ function PostCarousel({ posts }: { posts: BlogPost[] }) {
             className="w-full flex-none overflow-hidden border border-ink/10 bg-paper"
             style={{ scrollSnapAlign: "start" }}
           >
-            <div className="relative">
+            <Link to={`/blog/${post.slug}`} className="group block relative">
               <PostCover post={post} className="aspect-video" />
-              <div className="absolute inset-x-0 bottom-0 flex justify-center bg-ink/70 px-4 py-3 backdrop-blur-sm">
-                <p className="label text-center text-paper">
+              <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-1 bg-ink/70 px-4 py-3 backdrop-blur-sm">
+                <p className="label text-center text-paper/85">
                   {post.topic || "BLOG"}
                 </p>
+                <p className="line-clamp-1 text-center text-sm font-medium text-paper group-hover:underline">
+                  {post.title}
+                </p>
               </div>
-            </div>
+            </Link>
           </article>
         ))}
       </div>
@@ -130,25 +133,27 @@ function PostGrid({ posts }: { posts: BlogPost[] }) {
       {posts.map((post) => (
         <article
           key={post.id}
-          className="overflow-hidden border border-ink/10 bg-paper"
+          className="overflow-hidden border border-ink/10 bg-paper transition-colors hover:border-brand/40"
         >
-          <PostCover post={post} />
-          <div className="flex min-h-[12rem] flex-col justify-between gap-5 p-5">
-            <div>
-              <p className="label text-brand-deep">
-                {post.topic || "BLOG"}
-              </p>
-              <h3 className="mt-3 text-lg font-semibold leading-snug">
-                {post.title}
-              </h3>
-              {post.excerpt && (
-                <p className="mt-3 text-sm leading-6 text-ink/65">
-                  {post.excerpt}
+          <Link to={`/blog/${post.slug}`} className="group block h-full">
+            <PostCover post={post} />
+            <div className="flex min-h-[12rem] flex-col justify-between gap-5 p-5">
+              <div>
+                <p className="label text-brand-deep">
+                  {post.topic || "BLOG"}
                 </p>
-              )}
+                <h3 className="mt-3 text-lg font-semibold leading-snug transition-colors group-hover:text-brand-deep">
+                  {post.title}
+                </h3>
+                {post.excerpt && (
+                  <p className="mt-3 text-sm leading-6 text-ink/65">
+                    {post.excerpt}
+                  </p>
+                )}
+              </div>
+              <PostMeta post={post} />
             </div>
-            <PostMeta post={post} />
-          </div>
+          </Link>
         </article>
       ))}
     </div>

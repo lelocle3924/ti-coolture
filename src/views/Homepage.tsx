@@ -19,7 +19,6 @@ import SaveButton from "../components/SaveButton";
 import { triggerWebhook } from "../lib/dbService";
 import type { Product, TouristRoute } from "../types";
 import BrandSurround from "../components/BrandSurround";
-import HeroGifts from "../components/HeroGifts";
 import RevealFooterLayout from "../components/RevealFooter";
 import { RibbonLoop, WaveBottomCropped } from "../components/BrandShapes";
 import DistrictMap from "../home/DistrictMap";
@@ -489,9 +488,6 @@ function HeroDeck({ frames }: { frames: ReturnType<typeof useHomeData>["heroFram
     >
       {/* identity marks in the violet around the deck */}
       <BrandSurround />
-
-      {/* 3 Christmas gift boxes flanking the hero deck on desktop */}
-      <HeroGifts />
 
       <div className="relative z-10 w-full">
         {/* The deck.
@@ -1043,7 +1039,6 @@ function StoreMarquee({ products, onOpen }: { products: Product[]; onOpen: (p: P
          the gap from the note down to the seam roughly halves. */
       /* pt-5 below md — the other half of the 10/09 gap. See the note on
          the hero section's pb. */
-         /* What&rsquo;s in store : phan nay sau khi het noel thi thay xuong cai h2 */
       className="bg-brand pb-[max(4rem,7.875%)] pt-5 text-paper md:pt-12"
     >
       {/* the title *is* the link through to the catalogue */}
@@ -1053,7 +1048,7 @@ function StoreMarquee({ products, onOpen }: { products: Product[]; onOpen: (p: P
           className="group inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-2"
         >
           <h2 className="display text-[clamp(2rem,5.6vw,4.5rem)] normal-case leading-none transition-colors group-hover:text-wave">
-            QUÀ NOEL ĐÃ TỚI 
+            What&rsquo;s in store
           </h2>
           {/* <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/35 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:border-wave group-hover:bg-wave group-hover:text-ink">
             <ArrowUpRight className="h-5 w-5" />

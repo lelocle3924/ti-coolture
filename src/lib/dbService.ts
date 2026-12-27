@@ -25,6 +25,7 @@ import { CategoryNode, Product, StoreProfile, TouristRoute, UserProfile, UserRol
 import { seed } from "./mock/seed";
 import type { Database, ProductRow, ShopRow } from "./mock/schema";
 import { supabase, isSupabaseConfigured } from "./supabaseClient";
+import { sanityClient, urlForSanityImage } from "./sanityClient";
 import { resolveProductCategory, getCanonicalCategoryTree } from "./taxonomy";
 
 export type DataSourceMode = "mock" | "real";
@@ -895,25 +896,105 @@ export interface BlogPost {
   excerpt: string;
   topic: string;
   coverUrl: string;
+  coverAlt?: string;
+  author?: string;
   readMinutes: number;
   publishedAt: string;
+  body?: unknown[];
+}
+
+interface SanityBlogPostRow {
+  id: string;
+  slug?: string;
+  title?: string;
+  excerpt?: string;
+  topic?: string;
+  mainImage?: {
+    asset?: { _ref?: string; _id?: string; url?: string };
+    alt?: string;
+    hotspot?: unknown;
+    crop?: unknown;
+  };
+  author?: string;
+  readMinutes?: number;
+  publishedAt?: string;
+  body?: unknown[];
+}
+
+const BLOG_POST_FIELDS = `
+  "id": _id,
+  "slug": slug.current,
+  title,
+  "excerpt": coalesce(excerpt, ""),
+  "topic": coalesce(topic, ""),
+  mainImage {
+    asset->{ _id, url },
+    alt,
+    hotspot,
+    crop
+  },
+  author,
+  "readMinutes": coalesce(readMinutes, 0),
+  "publishedAt": coalesce(publishedAt, _createdAt)
+`;
+
+const BLOG_POSTS_QUERY = `
+  *[_type == "post" && status == "published" && defined(slug.current)]
+  | order(coalesce(publishedAt, _createdAt) desc) {
+    ${BLOG_POST_FIELDS}
+  }
+`;
+
+const BLOG_POST_BY_SLUG_QUERY = `
+  *[_type == "post" && status == "published" && slug.current == $slug][0] {
+    ${BLOG_POST_FIELDS},
+    body[] {
+      ...,
+      _type == "image" => {
+        ...,
+        asset->{ _id, url }
+      }
+    }
+  }
+`;
+
+function mapSanityPost(row: SanityBlogPostRow): BlogPost {
+  let coverUrl = "";
+  if (row.mainImage?.asset) {
+    try {
+      coverUrl = urlForSanityImage(row.mainImage).width(1200).fit("max").url();
+    } catch {
+      coverUrl = row.mainImage.asset.url ?? "";
+    }
+  }
+
+  return {
+    id: row.id,
+    slug: row.slug ?? row.id,
+    title: row.title ?? "",
+    excerpt: row.excerpt ?? "",
+    topic: row.topic ?? "",
+    coverUrl,
+    coverAlt: row.mainImage?.alt,
+    author: row.author,
+    readMinutes: typeof row.readMinutes === "number" ? row.readMinutes : 0,
+    publishedAt: row.publishedAt ?? "",
+    body: row.body,
+  };
 }
 
 export async function fetchBlogPosts(): Promise<BlogPost[]> {
-  const posts = db.blog_posts
-    .filter((p) => p.status === "published")
-    .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))
-    .map((p) => ({
-      id: p.id,
-      slug: p.slug,
-      title: p.title_vi,
-      excerpt: p.excerpt_vi ?? "",
-      topic: db.blog_topics.find((t) => t.id === p.topic_id)?.name_vi ?? "",
-      coverUrl: p.cover_url ?? "",
-      readMinutes: p.read_minutes,
-      publishedAt: p.published_at ?? "",
-    }));
-  return delay(posts);
+  const rows = await sanityClient.fetch<SanityBlogPostRow[]>(BLOG_POSTS_QUERY);
+  return (rows ?? []).map(mapSanityPost);
+}
+
+export async function fetchBlogPostBySlug(slug: string): Promise<BlogPost | null> {
+  if (!slug) return null;
+  const row = await sanityClient.fetch<SanityBlogPostRow | null>(
+    BLOG_POST_BY_SLUG_QUERY,
+    { slug },
+  );
+  return row ? mapSanityPost(row) : null;
 }
 
 export interface Collection {

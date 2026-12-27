@@ -21,6 +21,7 @@ import Stores from "./views/Stores";
 import About from "./views/About";
 import Discovery from "./views/Discovery";
 import Blog from "./views/Blog";
+import BlogPostDetail from "./views/BlogPostDetail";
 import OpenShop from "./views/OpenShop";
 import Terms from "./views/Terms";
 import Privacy from "./views/Privacy";
@@ -37,8 +38,6 @@ import StoreSpeedStudies from "./lab/StoreSpeedStudies";
 import ShopHeroStudies from "./lab/ShopHeroStudies";
 import AboutRoadStudies from "./lab/AboutRoadStudies";
 import LiquidLoadingStudies from "./lab/LiquidLoadingStudies";
-import SeasonalSnowfall from "./components/SeasonalSnowfall";
-import FixedChristmasLights from "./components/FixedChristmasLights";
 import Footer from "./components/Footer";
 import RevealFooterLayout from "./components/RevealFooter";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -290,7 +289,6 @@ function SiteShell() {
   return (
     <div className="min-h-screen bg-ink flex flex-col justify-between selection:bg-wave selection:text-ink font-sans text-ink">
       {!isLab && !isPortal && <Header />}
-      {!isLab && !isPortal && <FixedChristmasLights />}
       {/* The nav is a floating pill, so it sits over the page rather than
           pushing it down. Every page therefore needs the pill's height cleared
           at the top — except the homepage, whose hero owns that space and puts
@@ -301,7 +299,6 @@ function SiteShell() {
         </PageBody>
       </div>
       {!isHome && !isLab && !isPortal && !hasRevealFooter && <Footer />}
-      {!isLab && !isWorkspace && <SeasonalSnowfall />}
     </div>
   );
 }
@@ -434,6 +431,7 @@ const router = createBrowserRouter([
       { path: "discover", element: <Discovery /> },
       { path: "discover/:routeId", element: <Discovery /> },
       { path: "blog", element: <Blog /> },
+      { path: "blog/:slug", element: <BlogPostDetail /> },
       { path: "journal", element: <Navigate to="/blog" replace /> },
       { path: "shop-dashboard", element: <ShopDashboard /> },
       { path: "user-profile", element: <UserProfile /> },
